@@ -1,0 +1,4 @@
+full render: 1165 frames, 15m57s (node render.cjs, @napi-rs/canvas 0.1.100)
+ffprobe: h264 1920x1080 30/1 + aac, duration 38.833333s
+stills: 13 frames 1920x1080 in verification/stills/, visually inspected 0178/0186/0205/0760/0808
+beatmap: 49 onsets, 15-frame pulse phase 6, see BEATMAP.md
