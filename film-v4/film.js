@@ -177,7 +177,7 @@ function identity(f){
  });}
  vignette(.13);
 }
-const LANDMARKS_LAYOUT='peek'; // 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
+const LANDMARKS_LAYOUT='haiku'; // 'haiku' = Claude-original Haiku shot: left-aligned serif list on paper, near-black active name over a purple bar shorter than the glyphs so the glyph tops leak out above the bar; 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
 function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
@@ -425,7 +425,40 @@ function landmarksPeek(f){
  for(const c of subs[active]){txt(c,cx,centerY+subDy,subSize,'#efe3f2',600,serif);cx+=widthOf(c,subSize,600,serif)+subGap}
  vignette(.06);
 }
-function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):LANDMARKS_LAYOUT==='peek'?landmarksPeek(f):landmarksGemini(f,LANDMARKS_LAYOUT==='gemini-band')}
+function landmarksHaiku(f){
+ // Claude-original Haiku shot, as framed by the reference still: paper
+ // ground, the four names left-aligned in large serif starting at about
+ // 37% of the frame width, inactive names grey, and the active name in
+ // near-black pressed over a Tsinghua-purple bar. The bar is only about
+ // 0.72 of the glyph height: its bottom edge sits on the baseline and
+ // its top edge cuts across the upper quarter of the glyphs, so the
+ // glyph tops leak out above the bar (and the baseline sits on the bar's
+ // lower edge). No sublabels, no header, no counter. Highlight starts
+ // stay on the half-beat grid 188/195/203/210.
+ sheet();
+ const words=['二校门','大礼堂','水木清华','荷塘月色'];
+ const starts=[188,195,203,210];
+ const active=f<195?0:f<203?1:f<210?2:3;
+ const at=starts[active];
+ const size=72,row=96,x=474;
+ // List block (glyph top to last baseline = size + 3*row) centered,
+ // nudged slightly above middle like the reference.
+ const y0=Math.round((H-(size+3*row))/2)+size-20;
+ const barH=Math.round(size*.72);
+ for(let i=0;i<4;i++){
+  const y=y0+i*row,on=i===active;
+  if(on){
+   const expand=.94+.06*ease(range(f,at,at+2));
+   const bw=(widthOf(words[i],size,500,serif)+36)*expand;
+   rect(x-18,y-barH,bw,barH,'rgba(109,26,125,.96)');
+   txt(words[i],x,y,size,'#1a1714',500,serif);
+  }else{
+   txt(words[i],x,y,size,'#9a938a',500,serif);
+  }
+ }
+ vignette(.06);
+}
+function landmarks(f){return LANDMARKS_LAYOUT==='haiku'?landmarksHaiku(f):LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):LANDMARKS_LAYOUT==='peek'?landmarksPeek(f):landmarksGemini(f,LANDMARKS_LAYOUT==='gemini-band')}
 
 function brand(f){
  rect(0,0,W,H,'#753181');
