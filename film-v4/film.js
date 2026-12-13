@@ -382,7 +382,7 @@ function landmarksGemini(f,band=false,haikuBar=false){
    const expand=.94+.06*ease(range(f,at,at+2));
    const barH=Math.round(size*.72);
    const bw=(widthOf(words[i],size,700,serif)+36)*expand;
-   rect(640-bw/2,y-barH,bw,barH,'rgba(109,26,125,.96)');
+   rect(640-bw/2,y-barH,bw,barH,'rgba(181,126,194,.96)');
    txt(words[i],640,y,size,'#1a1714',700,serif,'center');
    trackedCenter(subs[i],640,y+subDy,'#3a332c');
   }else if(on){
@@ -463,7 +463,7 @@ function landmarksHaiku(f){
   if(on){
    const expand=.94+.06*ease(range(f,at,at+2));
    const bw=(widthOf(words[i],size,500,serif)+36)*expand;
-   rect(x-18,y-barH,bw,barH,'rgba(109,26,125,.96)');
+   rect(x-18,y-barH,bw,barH,'rgba(181,126,194,.96)');
    txt(words[i],x,y,size,'#1a1714',500,serif);
   }else{
    txt(words[i],x,y,size,'#9a938a',500,serif);
