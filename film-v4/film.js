@@ -146,8 +146,14 @@ function flash(f){
  const lift=keys(f,[[138,0],[139,3],[140,48],[141,154],[142,345],[143,720]]);
  rect(0,0,W,H,'#201c26');
  g.save();g.translate(0,lift);flashCard(i);g.restore();
- const tip=keys(f,[[138,620],[139,398],[140,170],[141,-40]]);g.save();g.shadowColor='#70eebc';g.shadowBlur=15;
- rect(635,tip,9,H-tip,'#80d7ac');rect(638,tip,3,H-tip,'#dcfee1');g.restore();
+ // The signal trace rises out of the frame: its tail follows the tip with a
+ // lag, so the beam is a moving segment that exits at the top instead of a
+ // full-height line left standing over the card once the tip has passed.
+ const tip=keys(f,[[138,620],[139,398],[140,170],[141,-40],[142,-260]]);
+ const tail=keys(f,[[138,720],[139,700],[140,520],[141,240],[142,-30]]);
+ if(tail>0){g.save();g.shadowColor='#70eebc';g.shadowBlur=15;
+  rect(635,Math.max(0,tip),9,tail-Math.max(0,tip),'#80d7ac');
+  rect(638,Math.max(0,tip),3,tail-Math.max(0,tip),'#dcfee1');g.restore()}
 }
 function identity(f){
  sheet();
@@ -171,7 +177,8 @@ function identity(f){
  });}
  vignette(.13);
 }
-function landmarks(f){
+const LANDMARKS_LAYOUT='below'; // 'below' = photo on top, framed list under it; 'side' = previous left list
+function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
  // (no hard-edged card), English sublabels inside the highlight block.
@@ -212,6 +219,50 @@ function landmarks(f){
  }
  vignette(.14);
 }
+function landmarksBelow(f){
+ sheet();
+ // Photo takes the upper area with feathered edges; the four landmarks sit
+ // below it as a framed horizontal strip, highlight cell in Tsinghua purple.
+ // Highlight starts stay on the measured half-beat grid 188/195/203/210.
+ const words=['二校门','大礼堂','水木清华','荷塘月色'];
+ const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
+ const pics=['gate','hall','garden','avenue'];
+ const starts=[188,195,203,210];
+ const active=f<195?0:f<203?1:f<210?2:3;
+ const at=starts[active],fade=ease(range(f,at,at+3));
+ const ix=56,iy=64,iw=W-112,ih=408;
+ const drawBg=(key,alpha)=>{
+  if(alpha<=0)return;
+  g.save();g.globalAlpha=alpha;
+  g.beginPath();g.rect(ix,iy,iw,ih);g.clip();
+  cover(key,ix,iy,iw,ih,1.02,.5,.46);
+  g.restore();
+ };
+ if(active>0)drawBg(pics[active-1],1-fade);
+ drawBg(pics[active],fade);
+ // Feather all four photo edges into the paper.
+ rect(ix,iy,150,ih,grad(ix,0,ix+150,0,[[0,paper],[1,'rgba(238,234,226,0)']]));
+ rect(ix+iw-150,iy,150,ih,grad(ix+iw,0,ix+iw-150,0,[[0,paper],[1,'rgba(238,234,226,0)']]));
+ rect(ix,iy,iw,64,grad(0,iy,0,iy+64,[[0,paper],[1,'rgba(238,234,226,0)']]));
+ rect(ix,iy+ih-84,iw,84,grad(0,iy+ih,0,iy+ih-84,[[0,paper],[1,'rgba(238,234,226,0)']]));
+ txt('CAMPUS LANDMARKS',58,44,15,'#8a7a8c',600,sans);
+ type('0'+(active+1)+' / 04',W-58,44,14,'#8a7a8c','right');
+ const cy=iy+ih+26,ch=150,gap=14,cw=(iw-gap*3)/4;
+ for(let i=0;i<4;i++){
+  const x=ix+i*(cw+gap),on=i===active;
+  const grow=on?.97+.03*ease(range(f,at,at+2)):1;
+  g.save();g.translate(x+cw/2,cy+ch/2);g.scale(grow,grow);g.translate(-cw/2,-ch/2);
+  rounded(0,0,cw,ch,8,on?purple:'#f7f3ea');
+  frameBox(0,0,cw,ch,on?purple:'#c9b8c4',1.5);
+  type('0'+(i+1),22,36,14,on?'#e3c8ea':'#a08b9c');
+  txt(words[i],22,94,42,on?'#f7f1f5':'#8d7f88',on?700:500,serif);
+  type(subs[i],23,124,13,on?'#e3c8ea':'#a79aa2');
+  g.restore();
+ }
+ vignette(.12);
+}
+function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):landmarksBelow(f)}
+
 function brand(f){
  rect(0,0,W,H,'#753181');
  // Two accelerations cross the same reference beats. A wider initial seal keeps its lettering visible.
@@ -358,10 +409,12 @@ function researchPage(f,interactive=true){
  add([43,504,1092,99],403,6,7,'panel',2,()=>rect(43,504,1092,99,'#29252f'));
  add([60,524,172,63],407,4,5,'metric',2,()=>txt('全球学术机构',62,566,23,'#eae2ed',650));
  add([228,516,239,74],409,4,0,'rank',0,()=>txt('第 3 位',230,572,42,'#d4aedc',750));
- add([505,519,590,40],413,5,3,'index',0,()=>type('NATURE INDEX 2026',507,550,20,'#e5d7e9'));
+ // The index cursor frames exactly the index line it names; a wider box
+ // would spill over the source line below and read as framing that instead.
+ add([505,519,248,40],413,5,3,'index',0,()=>type('NATURE INDEX 2026',507,550,20,'#e5d7e9'));
  add([505,557,600,37],415,5,2,'source',1,()=>txt('按入选期刊论文贡献份额（Share）',506,582,17,'#beafc3'));
  if(interactive && f>=419 && f<444){
-  const fixes=[[420,42,184,483,90,'type',0],[422,580,137,554,334,'figure',1],[425,44,428,185,42,'journal',6],[428,505,518,460,40,'index',3],[431,42,504,1092,98,'align',7]];
+  const fixes=[[420,42,184,483,90,'type',0],[422,580,137,554,334,'figure',1],[425,44,428,185,42,'journal',6],[428,505,518,248,40,'index',3],[431,42,504,1092,98,'align',7]];
   fixes.forEach(([k,x,y,w,h,tag,id])=>{
     if(f<k||f>k+11)return;
     const d=ease(range(f,k,k+4)),o=1-range(f,k+6,k+11),px=x+w*(.77+.23*d),py=y+h;
