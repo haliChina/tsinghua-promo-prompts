@@ -177,7 +177,7 @@ function identity(f){
  });}
  vignette(.13);
 }
-const LANDMARKS_LAYOUT='gemini-band'; // 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
+const LANDMARKS_LAYOUT='peek'; // 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
 function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
@@ -384,7 +384,48 @@ function landmarksGemini(f,band=false){
  }
  vignette(.06);
 }
-function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):landmarksGemini(f,LANDMARKS_LAYOUT==='gemini-band')}
+function landmarksPeek(f){
+ // Scrolling-window scheme: the active landmark sits centered inside the
+ // purple block (name + English sublabel), and the previous / next names
+ // are clipped to a thin slice that leaks out just above and below the
+ // block, like a list scrolling behind a window. Only the neighbour names
+ // peek (no sublabels), and only the active item is drawn inside the
+ // block, so nothing overlaps. At each highlight change the peek slices
+ // settle 8px into place over 3 frames. Highlight starts stay on the
+ // half-beat grid 188/195/203/210.
+ sheet();
+ const words=['二校门','大礼堂','水木清华','荷塘月色'];
+ const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
+ const starts=[188,195,203,210];
+ const active=f<195?0:f<203?1:f<210?2:3;
+ const at=starts[active];
+ const settle=8*(1-ease(range(f,at,at+3)));
+ const size=80,row=84,centerY=386,subSize=15,subGap=3,subDy=36;
+ const blockTop=302,blockH=136,blockBottom=blockTop+blockH,peek=28;
+ const subWidth=s=>[...s].reduce((a,c)=>a+widthOf(c,subSize,600,serif),0)+subGap*(s.length-1);
+ const blockW=Math.max(...words.map((w,i)=>Math.max(widthOf(w,size,700,serif),subWidth(subs[i]))))+64;
+ tracked('CAMPUS LANDMARKS',640,78,13,5,'#9a8a96');
+ type('0'+(active+1)+' / 04',W-56,78,13,'#9a8a96','right');
+ // Peek slices: previous name's lower slice above the block, next name's
+ // slice below it, each clipped to a peek-high band at the block edge.
+ if(active>0){
+  g.save();g.beginPath();g.rect(0,blockTop-peek,W,peek);g.clip();
+  txt(words[active-1],640,blockTop+settle,size,'#8f857c',700,serif,'center');
+  g.restore();
+ }
+ if(active<3){
+  g.save();g.beginPath();g.rect(0,blockBottom,W,peek);g.clip();
+  txt(words[active+1],640,centerY+row-settle,size,'#8f857c',700,serif,'center');
+  g.restore();
+ }
+ const expand=.94+.06*ease(range(f,at,at+2)),hw=blockW*expand;
+ rect(640-hw/2,blockTop,hw,blockH,'rgba(109,26,125,.96)');
+ txt(words[active],640,centerY,size,'#f7f1f5',700,serif,'center');
+ let cx=640-subWidth(subs[active])/2;
+ for(const c of subs[active]){txt(c,cx,centerY+subDy,subSize,'#efe3f2',600,serif);cx+=widthOf(c,subSize,600,serif)+subGap}
+ vignette(.06);
+}
+function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):LANDMARKS_LAYOUT==='peek'?landmarksPeek(f):landmarksGemini(f,LANDMARKS_LAYOUT==='gemini-band')}
 
 function brand(f){
  rect(0,0,W,H,'#753181');
