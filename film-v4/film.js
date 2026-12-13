@@ -177,7 +177,7 @@ function identity(f){
  });}
  vignette(.13);
 }
-const LANDMARKS_LAYOUT='below'; // 'below' = photo on top, framed list under it; 'side' = previous left list
+const LANDMARKS_LAYOUT='center'; // 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
 function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
@@ -261,7 +261,49 @@ function landmarksBelow(f){
  }
  vignette(.12);
 }
-function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):landmarksBelow(f)}
+function landmarksCenter(f){
+ // Full-bleed photo background; the landmark list sits in a translucent
+ // paper panel centered on screen so the photo stays present behind it.
+ // Highlight starts stay on the measured half-beat grid 188/195/203/210.
+ const words=['二校门','大礼堂','水木清华','荷塘月色'];
+ const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
+ const pics=['gate','hall','garden','avenue'];
+ const starts=[188,195,203,210];
+ const active=f<195?0:f<203?1:f<210?2:3;
+ const at=starts[active],fade=ease(range(f,at,at+3));
+ const drawBg=(key,alpha)=>{
+  if(alpha<=0)return;
+  g.save();g.globalAlpha=alpha;
+  cover(key,0,0,W,H,1.04,.5,.46);
+  g.restore();
+ };
+ if(active>0)drawBg(pics[active-1],1-fade);
+ drawBg(pics[active],fade);
+ // Gentle scrim so the panel edge reads against bright photo areas.
+ rect(0,0,W,H,grad(0,0,0,H,[[0,'rgba(23,16,34,.18)'],[.5,'rgba(23,16,34,.05)'],[1,'rgba(23,16,34,.28)']]));
+ const pw=470,ph=512,px=(W-pw)/2,py=(H-ph)/2;
+ g.save();g.shadowColor='rgba(23,16,34,.35)';g.shadowBlur=36;g.shadowOffsetY=10;
+ rounded(px,py,pw,ph,14,'rgba(238,234,226,.87)');
+ g.restore();
+ g.save();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;
+ g.beginPath();g.roundRect(px,py,pw,ph,14);g.stroke();g.restore();
+ txt('CAMPUS LANDMARKS',px+40,py+52,15,'#8a7a8c',600,sans);
+ type('0'+(active+1)+' / 04',px+pw-40,py+52,14,'#8a7a8c','right');
+ lines([[px+40,py+72],[px+pw-40,py+72]],'rgba(138,122,140,.35)',1);
+ const y0=py+128,row=104;
+ for(let i=0;i<4;i++){
+  const y=y0+i*row,on=i===active;
+  if(on){
+   const expand=.96+.04*ease(range(f,at,at+2)),hw=(pw-44)*expand,hh=90*expand;
+   rounded(px+pw/2-hw/2,y-11-hh/2,hw,hh,8,'rgba(121,44,134,.92)');
+  }
+  type('0'+(i+1),px+44,y+2,14,on?'#e3c8ea':'#a08b9c');
+  txt(words[i],px+92,y+2,46,on?'#f7f1f5':'#6f6170',on?700:500,serif);
+  type(subs[i],px+94,y+27,13,on?'#e3c8ea':'#9a8a96');
+ }
+ vignette(.12);
+}
+function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):landmarksCenter(f)}
 
 function brand(f){
  rect(0,0,W,H,'#753181');
