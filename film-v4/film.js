@@ -177,7 +177,7 @@ function identity(f){
  });}
  vignette(.13);
 }
-const LANDMARKS_LAYOUT='gemini-haiku'; // 'gemini-haiku' = gemini layout unchanged except the highlight: no big block wrapping name + sublabel, instead a purple bar behind the active Chinese name only, bar height about 0.72 of the glyph height so glyph tops leak out above it, near-black name over the bar, sublabel below the bar in dark grey; 'haiku' = Claude-original Haiku shot: left-aligned serif list on paper, near-black active name over a purple bar shorter than the glyphs so the glyph tops leak out above the bar; 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
+const LANDMARKS_LAYOUT='gemini-haiku'; // 'gemini-haiku' = gemini layout unchanged except the highlight: no big block wrapping name + sublabel, instead a purple bar behind the active Chinese name only, bar height about 0.72 of the glyph height so glyph tops leak out above it, near-black name over the bar, English dropped entirely (no sublabels, no header, numeric counter only); 'haiku' = Claude-original Haiku shot: left-aligned serif list on paper, near-black active name over a purple bar shorter than the glyphs so the glyph tops leak out above the bar; 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
 function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
@@ -362,12 +362,14 @@ function landmarksGemini(f,band=false,haikuBar=false){
   let cx=x-subWidth(s)/2;
   for(const c of s){txt(c,cx,y,subSize,color,600,serif);cx+=widthOf(c,subSize,600,serif)+subGap}
  };
- tracked('CAMPUS LANDMARKS',640,78,13,5,'#9a8a96');
+ // Haiku-bar variant drops the English entirely: no header, no sublabels;
+ // only the numeric counter stays in the top-right corner.
+ if(!haikuBar)tracked('CAMPUS LANDMARKS',640,78,13,5,'#9a8a96');
  type('0'+(active+1)+' / 04',W-56,78,13,'#9a8a96','right');
  const size=band?56:68,row=band?92:118;
  // Haiku-bar variant: all four Chinese names share the display serif at
  // one weight (500), active and inactive alike; only colour distinguishes
- // them. English sublabels stay serif 600.
+ // them; no English sublabels in this variant.
  const nameWeight=haikuBar?500:700,nameFace=haikuBar?displayFace:serif;
  // Band: center the whole list block (glyph top to last sublabel) so the
  // paper margins above and below stay balanced.
@@ -380,15 +382,15 @@ function landmarksGemini(f,band=false,haikuBar=false){
    // Haiku-style highlight on the gemini layout: purple bar behind the
    // Chinese name only, about 0.72 of the glyph height, bottom edge on
    // the baseline, top edge cutting the upper glyph body so the glyph
-   // tops leak out above the bar; near-black name over the bar, English
-   // sublabel stays below the bar in dark grey. Everything else (paper,
-   // centered list, header, counter, sizes, spacing) is gemini as-is.
+   // tops leak out above the bar; near-black name over the bar. No English
+   // sublabel and no header in this variant; counter, sizes, row spacing
+   // and baselines stay exactly where the gemini layout put them (the list
+   // is not re-centered after dropping the sublabels).
    const expand=.94+.06*ease(range(f,at,at+2));
    const barH=Math.round(size*.72);
    const bw=(widthOf(words[i],size,nameWeight,nameFace)+36)*expand;
    rect(640-bw/2,y-barH,bw,barH,'rgba(181,126,194,.96)');
    txt(words[i],640,y,size,'#1a1714',nameWeight,nameFace,'center');
-   trackedCenter(subs[i],640,y+subDy,'#3a332c');
   }else if(on){
    const expand=.94+.06*ease(range(f,at,at+2)),hw=blockW*expand;
    rect(640-hw/2,y-blockTop,hw,blockH,'rgba(109,26,125,.96)');
@@ -396,7 +398,7 @@ function landmarksGemini(f,band=false,haikuBar=false){
    trackedCenter(subs[i],640,y+subDy,'#efe3f2');
   }else{
    txt(words[i],640,y,size,'#8f857c',haikuBar?nameWeight:500,nameFace,'center');
-   trackedCenter(subs[i],640,y+subDy,'#a89d92');
+   if(!haikuBar)trackedCenter(subs[i],640,y+subDy,'#a89d92');
   }
  }
  vignette(.06);
