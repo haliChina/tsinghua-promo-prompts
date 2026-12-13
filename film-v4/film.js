@@ -177,7 +177,7 @@ function identity(f){
  });}
  vignette(.13);
 }
-const LANDMARKS_LAYOUT='gemini'; // 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
+const LANDMARKS_LAYOUT='gemini-band'; // 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
 function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
@@ -340,20 +340,23 @@ function landmarksMinimal(f){
  }
  vignette(.08);
 }
-function landmarksGemini(f){
+function landmarksGemini(f,band=false){
  // Gemini schematic scheme: pure paper ground, no photo at all. Centered
  // serif list, English sublabels always shown under each name, and the
  // purple highlight block wraps name + sublabel together (sublabel turns
  // white inside the block). Block width is unified across all four items
  // so it does not jump while the highlight rotates. Highlight starts stay
- // on the half-beat grid 188/195/203/210.
+ // on the half-beat grid 188/195/203/210. The band variant follows the
+ // Claude-original Haiku shot: the list occupies only a middle band
+ // (size 56, row 92) with roughly a quarter of the frame left as paper
+ // above and below; header sits in the upper margin.
  sheet();
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
  const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
  const starts=[188,195,203,210];
  const active=f<195?0:f<203?1:f<210?2:3;
  const at=starts[active];
- const subSize=15,subGap=3;
+ const subSize=band?13:15,subGap=band?2.5:3,subDy=band?25:32;
  const subWidth=s=>[...s].reduce((a,c)=>a+widthOf(c,subSize,600,serif),0)+subGap*(s.length-1);
  const trackedCenter=(s,x,y,color)=>{
   let cx=x-subWidth(s)/2;
@@ -361,23 +364,27 @@ function landmarksGemini(f){
  };
  tracked('CAMPUS LANDMARKS',640,78,13,5,'#9a8a96');
  type('0'+(active+1)+' / 04',W-56,78,13,'#9a8a96','right');
- const size=68,y0=205,row=118;
- const blockW=Math.max(...words.map((w,i)=>Math.max(widthOf(w,size,700,serif),subWidth(subs[i]))))+56;
+ const size=band?56:68,row=band?92:118;
+ // Band: center the whole list block (glyph top to last sublabel) so the
+ // paper margins above and below stay balanced.
+ const y0=band?Math.round((H-(size+3*row+subDy+5))/2)+size:205;
+ const blockW=Math.max(...words.map((w,i)=>Math.max(widthOf(w,size,700,serif),subWidth(subs[i]))))+(band?46:56);
+ const blockH=band?96:118,blockTop=band?62:72;
  for(let i=0;i<4;i++){
   const y=y0+i*row,on=i===active;
   if(on){
    const expand=.94+.06*ease(range(f,at,at+2)),hw=blockW*expand;
-   rect(640-hw/2,y-72,hw,118,'rgba(109,26,125,.96)');
+   rect(640-hw/2,y-blockTop,hw,blockH,'rgba(109,26,125,.96)');
    txt(words[i],640,y,size,'#f7f1f5',700,serif,'center');
-   trackedCenter(subs[i],640,y+32,'#efe3f2');
+   trackedCenter(subs[i],640,y+subDy,'#efe3f2');
   }else{
    txt(words[i],640,y,size,'#8f857c',500,serif,'center');
-   trackedCenter(subs[i],640,y+32,'#a89d92');
+   trackedCenter(subs[i],640,y+subDy,'#a89d92');
   }
  }
  vignette(.06);
 }
-function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):landmarksGemini(f)}
+function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):landmarksGemini(f,LANDMARKS_LAYOUT==='gemini-band')}
 
 function brand(f){
  rect(0,0,W,H,'#753181');
