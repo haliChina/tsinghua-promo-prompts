@@ -177,7 +177,7 @@ function identity(f){
  });}
  vignette(.13);
 }
-const LANDMARKS_LAYOUT='haiku'; // 'haiku' = Claude-original Haiku shot: left-aligned serif list on paper, near-black active name over a purple bar shorter than the glyphs so the glyph tops leak out above the bar; 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
+const LANDMARKS_LAYOUT='gemini-haiku'; // 'gemini-haiku' = gemini layout unchanged except the highlight: no big block wrapping name + sublabel, instead a purple bar behind the active Chinese name only, bar height about 0.72 of the glyph height so glyph tops leak out above it, near-black name over the bar, sublabel below the bar in dark grey; 'haiku' = Claude-original Haiku shot: left-aligned serif list on paper, near-black active name over a purple bar shorter than the glyphs so the glyph tops leak out above the bar; 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
 function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
@@ -340,7 +340,7 @@ function landmarksMinimal(f){
  }
  vignette(.08);
 }
-function landmarksGemini(f,band=false){
+function landmarksGemini(f,band=false,haikuBar=false){
  // Gemini schematic scheme: pure paper ground, no photo at all. Centered
  // serif list, English sublabels always shown under each name, and the
  // purple highlight block wraps name + sublabel together (sublabel turns
@@ -372,7 +372,20 @@ function landmarksGemini(f,band=false){
  const blockH=band?96:118,blockTop=band?62:72;
  for(let i=0;i<4;i++){
   const y=y0+i*row,on=i===active;
-  if(on){
+  if(on&&haikuBar){
+   // Haiku-style highlight on the gemini layout: purple bar behind the
+   // Chinese name only, about 0.72 of the glyph height, bottom edge on
+   // the baseline, top edge cutting the upper glyph body so the glyph
+   // tops leak out above the bar; near-black name over the bar, English
+   // sublabel stays below the bar in dark grey. Everything else (paper,
+   // centered list, header, counter, sizes, spacing) is gemini as-is.
+   const expand=.94+.06*ease(range(f,at,at+2));
+   const barH=Math.round(size*.72);
+   const bw=(widthOf(words[i],size,700,serif)+36)*expand;
+   rect(640-bw/2,y-barH,bw,barH,'rgba(109,26,125,.96)');
+   txt(words[i],640,y,size,'#1a1714',700,serif,'center');
+   trackedCenter(subs[i],640,y+subDy,'#3a332c');
+  }else if(on){
    const expand=.94+.06*ease(range(f,at,at+2)),hw=blockW*expand;
    rect(640-hw/2,y-blockTop,hw,blockH,'rgba(109,26,125,.96)');
    txt(words[i],640,y,size,'#f7f1f5',700,serif,'center');
@@ -458,7 +471,7 @@ function landmarksHaiku(f){
  }
  vignette(.06);
 }
-function landmarks(f){return LANDMARKS_LAYOUT==='haiku'?landmarksHaiku(f):LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):LANDMARKS_LAYOUT==='peek'?landmarksPeek(f):landmarksGemini(f,LANDMARKS_LAYOUT==='gemini-band')}
+function landmarks(f){return LANDMARKS_LAYOUT==='haiku'?landmarksHaiku(f):LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):LANDMARKS_LAYOUT==='minimal'?landmarksMinimal(f):LANDMARKS_LAYOUT==='peek'?landmarksPeek(f):landmarksGemini(f,LANDMARKS_LAYOUT==='gemini-band',LANDMARKS_LAYOUT==='gemini-haiku')}
 
 function brand(f){
  rect(0,0,W,H,'#753181');
