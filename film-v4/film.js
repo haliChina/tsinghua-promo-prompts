@@ -281,9 +281,9 @@ function landmarksCenter(f){
  drawBg(pics[active],fade);
  // Gentle scrim so the panel edge reads against bright photo areas.
  rect(0,0,W,H,grad(0,0,0,H,[[0,'rgba(23,16,34,.18)'],[.5,'rgba(23,16,34,.05)'],[1,'rgba(23,16,34,.28)']]));
- const pw=470,ph=512,px=(W-pw)/2,py=(H-ph)/2;
+ const pw=400,ph=512,px=(W-pw)/2,py=(H-ph)/2;
  g.save();g.shadowColor='rgba(23,16,34,.35)';g.shadowBlur=36;g.shadowOffsetY=10;
- rounded(px,py,pw,ph,14,'rgba(238,234,226,.87)');
+ rounded(px,py,pw,ph,14,'rgba(238,234,226,.78)');
  g.restore();
  g.save();g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;
  g.beginPath();g.roundRect(px,py,pw,ph,14);g.stroke();g.restore();
