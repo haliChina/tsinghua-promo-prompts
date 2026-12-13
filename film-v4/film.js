@@ -177,7 +177,7 @@ function identity(f){
  });}
  vignette(.13);
 }
-const LANDMARKS_LAYOUT='center'; // 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
+const LANDMARKS_LAYOUT='minimal'; // 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
 function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
@@ -303,7 +303,44 @@ function landmarksCenter(f){
  }
  vignette(.12);
 }
-function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):landmarksCenter(f)}
+function landmarksMinimal(f){
+ // Claude-original language: paper ground, one accent, no panel, no frame,
+ // no numbering. The photo survives only as a faint wash under a paper veil;
+ // the list is centered serif type and the highlight block wraps the active
+ // Chinese name alone. Highlight starts stay on the half-beat grid
+ // 188/195/203/210.
+ sheet();
+ const words=['二校门','大礼堂','水木清华','荷塘月色'];
+ const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
+ const pics=['gate','hall','garden','avenue'];
+ const starts=[188,195,203,210];
+ const active=f<195?0:f<203?1:f<210?2:3;
+ const at=starts[active],fade=ease(range(f,at,at+3));
+ const drawWash=(key,alpha)=>{
+  if(alpha<=0)return;
+  g.save();g.globalAlpha=alpha;
+  cover(key,0,0,W,H,1.04,.5,.46);
+  g.restore();
+ };
+ if(active>0)drawWash(pics[active-1],1-fade);
+ drawWash(pics[active],fade);
+ rect(0,0,W,H,'rgba(238,234,226,.88)');
+ tracked('CAMPUS LANDMARKS',640,96,13,5,'#9a8a96');
+ const y0=252,row=94,size=58;
+ for(let i=0;i<4;i++){
+  const y=y0+i*row,on=i===active,w=widthOf(words[i],size,on?700:500,serif);
+  if(on){
+   const expand=.92+.08*ease(range(f,at,at+2)),hw=(w+36)*expand;
+   rect(640-hw/2,y-56,hw,72,'rgba(121,44,134,.92)');
+   txt(words[i],640,y,size,'#f7f1f5',700,serif,'center');
+   type(subs[i],640,y+38,13,'#8a7a8c','center');
+  }else{
+   txt(words[i],640,y,size,'#a89f96',500,serif,'center');
+  }
+ }
+ vignette(.08);
+}
+function landmarks(f){return LANDMARKS_LAYOUT==='side'?landmarksSide(f):LANDMARKS_LAYOUT==='below'?landmarksBelow(f):LANDMARKS_LAYOUT==='center'?landmarksCenter(f):landmarksMinimal(f)}
 
 function brand(f){
  rect(0,0,W,H,'#753181');
