@@ -365,11 +365,10 @@ function landmarksGemini(f,band=false,haikuBar=false){
  tracked('CAMPUS LANDMARKS',640,78,13,5,'#9a8a96');
  type('0'+(active+1)+' / 04',W-56,78,13,'#9a8a96','right');
  const size=band?56:68,row=band?92:118;
- // Haiku-bar variant: all four Chinese names share the bold display serif
- // at one weight (900, resolving to Noto Serif CJK SC Bold where that is
- // the heaviest installed face), active and inactive alike; only colour
- // distinguishes them. English sublabels stay serif 600.
- const nameWeight=haikuBar?900:700,nameFace=haikuBar?displayFace:serif;
+ // Haiku-bar variant: all four Chinese names share the display serif at
+ // one weight (500), active and inactive alike; only colour distinguishes
+ // them. English sublabels stay serif 600.
+ const nameWeight=haikuBar?500:700,nameFace=haikuBar?displayFace:serif;
  // Band: center the whole list block (glyph top to last sublabel) so the
  // paper margins above and below stay balanced.
  const y0=band?Math.round((H-(size+3*row+subDy+5))/2)+size:205;
