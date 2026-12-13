@@ -367,9 +367,10 @@ function landmarksGemini(f,band=false,haikuBar=false){
  if(!haikuBar)tracked('CAMPUS LANDMARKS',640,78,13,5,'#9a8a96');
  type('0'+(active+1)+' / 04',W-56,78,13,'#9a8a96','right');
  const size=band?56:68,row=band?92:118;
- // Haiku-bar variant: all four Chinese names share the display serif at
- // one weight (900), active and inactive alike; only colour distinguishes
- // them; no English sublabels in this variant.
+ // Haiku-bar variant: all four Chinese names share the display serif;
+ // only the selected (active) name is bold (900), the inactive three stay
+ // thin (500), so selection reads by weight as well as colour; no English
+ // sublabels in this variant.
  const nameWeight=haikuBar?900:700,nameFace=haikuBar?displayFace:serif;
  // Band: center the whole list block (glyph top to last sublabel) so the
  // paper margins above and below stay balanced.
@@ -397,7 +398,7 @@ function landmarksGemini(f,band=false,haikuBar=false){
    txt(words[i],640,y,size,'#f7f1f5',700,serif,'center');
    trackedCenter(subs[i],640,y+subDy,'#efe3f2');
   }else{
-   txt(words[i],640,y,size,'#8f857c',haikuBar?nameWeight:500,nameFace,'center');
+   txt(words[i],640,y,size,'#8f857c',500,nameFace,'center');
    if(!haikuBar)trackedCenter(subs[i],640,y+subDy,'#a89d92');
   }
  }
