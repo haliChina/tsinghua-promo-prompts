@@ -368,9 +368,9 @@ function landmarksGemini(f,band=false,haikuBar=false){
  type('0'+(active+1)+' / 04',W-56,78,13,'#9a8a96','right');
  const size=band?56:68,row=band?92:118;
  // Haiku-bar variant: all four Chinese names share the display serif at
- // one weight (500), active and inactive alike; only colour distinguishes
+ // one weight (900), active and inactive alike; only colour distinguishes
  // them; no English sublabels in this variant.
- const nameWeight=haikuBar?500:700,nameFace=haikuBar?displayFace:serif;
+ const nameWeight=haikuBar?900:700,nameFace=haikuBar?displayFace:serif;
  // Band: center the whole list block (glyph top to last sublabel) so the
  // paper margins above and below stay balanced.
  const y0=band?Math.round((H-(size+3*row+subDy+5))/2)+size:205;
