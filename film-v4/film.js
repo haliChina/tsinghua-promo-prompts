@@ -136,7 +136,7 @@ function flashCard(i){
    if(kind==='code')txt(below,x,414,24,'#a8bc99',500,mono);
    if(i===7)type('DEPARTMENT OF PRECISION INSTRUMENT',x,418,17,'#736963');
  }
- // A single signal trace is present in every clipping. The last rise belongs to the wipe.
+ // A single signal trace runs along the bottom of every clipping.
  let trace=[];for(let j=0;j<106;j++){const u=j/105;let y=664-23*u-9*Math.sin(u*4)-22*(u>.48)-10*(u>.67)+3*Math.sin(j*1.77);trace.push([j*12.3,y])}
  drawPath(trace,1,'#5e957c',2);vignette(.24);
 }
@@ -146,15 +146,9 @@ function flash(f){
  const lift=keys(f,[[138,0],[139,3],[140,48],[141,154],[142,345],[143,720]]);
  rect(0,0,W,H,'#201c26');
  g.save();g.translate(0,lift);flashCard(i);g.restore();
- // The signal trace rises out of the frame as a short moving segment:
- // the tail follows the tip ~120px behind, so the beam sweeps up and
- // exits at the top instead of standing as a long line through the card
- // text (the old tail lagged 280-350px, spearing both text lines at 140).
- const tip=keys(f,[[138,620],[139,398],[140,170],[141,-40],[142,-260]]);
- const tail=keys(f,[[138,720],[139,518],[140,290],[141,80],[142,-140]]);
- if(tail>0){g.save();g.shadowColor='#70eebc';g.shadowBlur=15;
-  rect(635,Math.max(0,tip),9,tail-Math.max(0,tip),'#80d7ac');
-  rect(638,Math.max(0,tip),3,tail-Math.max(0,tip),'#dcfee1');g.restore()}
+ // No signal beam: the green wipe line was a decorative motif with no
+ // meaning for this film (it speared the card text at 140), so the last
+ // card simply lifts out on the existing timing.
 }
 function identity(f){
  sheet();
