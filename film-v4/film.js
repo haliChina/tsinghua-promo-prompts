@@ -146,11 +146,12 @@ function flash(f){
  const lift=keys(f,[[138,0],[139,3],[140,48],[141,154],[142,345],[143,720]]);
  rect(0,0,W,H,'#201c26');
  g.save();g.translate(0,lift);flashCard(i);g.restore();
- // The signal trace rises out of the frame: its tail follows the tip with a
- // lag, so the beam is a moving segment that exits at the top instead of a
- // full-height line left standing over the card once the tip has passed.
+ // The signal trace rises out of the frame as a short moving segment:
+ // the tail follows the tip ~120px behind, so the beam sweeps up and
+ // exits at the top instead of standing as a long line through the card
+ // text (the old tail lagged 280-350px, spearing both text lines at 140).
  const tip=keys(f,[[138,620],[139,398],[140,170],[141,-40],[142,-260]]);
- const tail=keys(f,[[138,720],[139,700],[140,520],[141,240],[142,-30]]);
+ const tail=keys(f,[[138,720],[139,518],[140,290],[141,80],[142,-140]]);
  if(tail>0){g.save();g.shadowColor='#70eebc';g.shadowBlur=15;
   rect(635,Math.max(0,tip),9,tail-Math.max(0,tip),'#80d7ac');
   rect(638,Math.max(0,tip),3,tail-Math.max(0,tip),'#dcfee1');g.restore()}
