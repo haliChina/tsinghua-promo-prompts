@@ -387,21 +387,20 @@ function landmarksGemini(f,band=false,haikuBar=false){
    // sublabel and no header in this variant; counter, sizes, row spacing
    // and baselines stay exactly where the gemini layout put them (the list
    // is not re-centered after dropping the sublabels).
-   // The bar is drawn on like a marker stroke, not scaled up: over the
-   // first 5 frames from the highlight start its right tip sweeps left to
-   // right (smoothstep), with a rounded pen tip that squares off as the
-   // stroke lands so the resting bar keeps its square ends. The name
-   // turns bold near-black exactly where the stroke has passed (clipped
-   // at the tip), so mid-
-   // stroke the left part is already bold over purple while the right
-   // part is still thin grey on paper.
+   // The bar is drawn on like a rectangular brush sweeping left to
+   // right, not scaled up: over the first 5 frames from the highlight
+   // start its flat vertical leading edge (full bar height, square from
+   // the very first frame, never a round pen tip) sweeps across
+   // (smoothstep). The name turns bold near-black exactly where the
+   // brush has passed (clipped at the leading edge), so mid-stroke the
+   // left part is already bold over purple while the right part is
+   // still thin grey on paper.
    const barH=Math.round(size*.72);
    const full=widthOf(words[i],size,nameWeight,nameFace)+36;
    const x0=640-full/2,draw=smooth(range(f,at,at+5));
-   const tip=x0+full*draw,cap=barH/2*(1-draw);
+   const tip=x0+full*draw;
    txt(words[i],640,y,size,'#8f857c',500,nameFace,'center');
-   rect(x0,y-barH,Math.max(0,tip-x0-cap),barH,'rgba(181,126,194,.96)');
-   if(cap>.5)circle(tip-cap,y-barH/2,cap,'rgba(181,126,194,.96)');
+   rect(x0,y-barH,Math.max(0,tip-x0),barH,'rgba(181,126,194,.96)');
    g.save();g.beginPath();g.rect(0,y-size,tip,y+12-(y-size));g.clip();
    txt(words[i],640,y,size,'#1a1714',nameWeight,nameFace,'center');
    g.restore();
