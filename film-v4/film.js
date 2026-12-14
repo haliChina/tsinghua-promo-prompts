@@ -180,13 +180,14 @@ function landmarksSide(f){
  sheet();
  // Four venues with real photography feathered into the paper background
  // (no hard-edged card), English sublabels inside the highlight block.
- // Highlight starts sit on the measured half-beat grid (beatmap: 15-frame
- // pulse, phase 6; half-beats at 188/195/203/210 within this shot).
+ // Highlight starts sit one frame after the measured half-beat grid
+ // (beatmap: 15-frame pulse, phase 6) at 189/196/204/211, so the
+ // highlight stroke completes on the beat.
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
  const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
  const pics=['gate','hall','garden','avenue'];
- const starts=[188,195,203,210];
- const active=f<195?0:f<203?1:f<210?2:3;
+ const starts=[189,196,204,211];
+ const active=f<196?0:f<204?1:f<211?2:3;
  const at=starts[active],fade=ease(range(f,at,at+3));
  const drawBg=(key,alpha)=>{
   if(alpha<=0)return;
@@ -221,12 +222,13 @@ function landmarksBelow(f){
  sheet();
  // Photo takes the upper area with feathered edges; the four landmarks sit
  // below it as a framed horizontal strip, highlight cell in Tsinghua purple.
- // Highlight starts stay on the measured half-beat grid 188/195/203/210.
+ // Highlight starts: 189/196/204/211 (one frame after the half-beat
+ // grid, so the stroke completes on the beat).
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
  const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
  const pics=['gate','hall','garden','avenue'];
- const starts=[188,195,203,210];
- const active=f<195?0:f<203?1:f<210?2:3;
+ const starts=[189,196,204,211];
+ const active=f<196?0:f<204?1:f<211?2:3;
  const at=starts[active],fade=ease(range(f,at,at+3));
  const ix=56,iy=64,iw=W-112,ih=408;
  const drawBg=(key,alpha)=>{
@@ -262,12 +264,13 @@ function landmarksBelow(f){
 function landmarksCenter(f){
  // Full-bleed photo background; the landmark list sits in a translucent
  // paper panel centered on screen so the photo stays present behind it.
- // Highlight starts stay on the measured half-beat grid 188/195/203/210.
+ // Highlight starts: 189/196/204/211 (one frame after the half-beat
+ // grid, so the stroke completes on the beat).
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
  const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
  const pics=['gate','hall','garden','avenue'];
- const starts=[188,195,203,210];
- const active=f<195?0:f<203?1:f<210?2:3;
+ const starts=[189,196,204,211];
+ const active=f<196?0:f<204?1:f<211?2:3;
  const at=starts[active],fade=ease(range(f,at,at+3));
  const drawBg=(key,alpha)=>{
   if(alpha<=0)return;
@@ -305,14 +308,14 @@ function landmarksMinimal(f){
  // Claude-original language: paper ground, one accent, no panel, no frame,
  // no numbering. The photo survives only as a faint wash under a paper veil;
  // the list is centered serif type and the highlight block wraps the active
- // Chinese name alone. Highlight starts stay on the half-beat grid
- // 188/195/203/210.
+ // Chinese name alone. Highlight starts: 189/196/204/211 (one frame after the
+ // half-beat grid, so the stroke completes on the beat).
  sheet();
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
  const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
  const pics=['gate','hall','garden','avenue'];
- const starts=[188,195,203,210];
- const active=f<195?0:f<203?1:f<210?2:3;
+ const starts=[189,196,204,211];
+ const active=f<196?0:f<204?1:f<211?2:3;
  const at=starts[active],fade=ease(range(f,at,at+3));
  const drawWash=(key,alpha)=>{
   if(alpha<=0)return;
@@ -343,16 +346,17 @@ function landmarksGemini(f,band=false,haikuBar=false){
  // serif list, English sublabels always shown under each name, and the
  // purple highlight block wraps name + sublabel together (sublabel turns
  // white inside the block). Block width is unified across all four items
- // so it does not jump while the highlight rotates. Highlight starts stay
- // on the half-beat grid 188/195/203/210. The band variant follows the
+ // so it does not jump while the highlight rotates. Highlight starts sit
+ // one frame after the half-beat grid (189/196/204/211) so the brush
+ // stroke completes on the beat. The band variant follows the
  // Claude-original Haiku shot: the list occupies only a middle band
  // (size 56, row 92) with roughly a quarter of the frame left as paper
  // above and below; header sits in the upper margin.
  sheet();
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
  const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
- const starts=[188,195,203,210];
- const active=f<195?0:f<203?1:f<210?2:3;
+ const starts=[189,196,204,211];
+ const active=f<196?0:f<204?1:f<211?2:3;
  const at=starts[active];
  const subSize=band?13:15,subGap=band?2.5:3,subDy=band?25:32;
  const subWidth=s=>[...s].reduce((a,c)=>a+widthOf(c,subSize,600,serif),0)+subGap*(s.length-1);
@@ -421,13 +425,13 @@ function landmarksPeek(f){
  // block, like a list scrolling behind a window. Only the neighbour names
  // peek (no sublabels), and only the active item is drawn inside the
  // block, so nothing overlaps. At each highlight change the peek slices
- // settle 8px into place over 3 frames. Highlight starts stay on the
- // half-beat grid 188/195/203/210.
+ // settle 8px into place over 3 frames. Highlight starts: 189/196/204/211 (one frame after the
+ // half-beat grid, so the stroke completes on the beat).
  sheet();
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
  const subs=['ERXIAOMEN','GRAND AUDITORIUM','SHUIMU TSINGHUA','LOTUS POND'];
- const starts=[188,195,203,210];
- const active=f<195?0:f<203?1:f<210?2:3;
+ const starts=[189,196,204,211];
+ const active=f<196?0:f<204?1:f<211?2:3;
  const at=starts[active];
  const settle=8*(1-ease(range(f,at,at+3)));
  const size=80,row=84,centerY=386,subSize=15,subGap=3,subDy=36;
@@ -463,12 +467,12 @@ function landmarksHaiku(f){
  // 0.72 of the glyph height: its bottom edge sits on the baseline and
  // its top edge cuts across the upper quarter of the glyphs, so the
  // glyph tops leak out above the bar (and the baseline sits on the bar's
- // lower edge). No sublabels, no header, no counter. Highlight starts
- // stay on the half-beat grid 188/195/203/210.
+ // lower edge). No sublabels, no header, no counter. Highlight starts: 189/196/204/211 (one frame after the
+ // half-beat grid, so the stroke completes on the beat).
  sheet();
  const words=['二校门','大礼堂','水木清华','荷塘月色'];
- const starts=[188,195,203,210];
- const active=f<195?0:f<203?1:f<210?2:3;
+ const starts=[189,196,204,211];
+ const active=f<196?0:f<204?1:f<211?2:3;
  const at=starts[active];
  const size=72,row=96,x=474;
  // List block (glyph top to last baseline = size + 3*row) centered,
