@@ -561,42 +561,128 @@ function drawPath(points,progress,color,width=2){
  for(let i=1;i<points.length;i++){const t=Math.min(1,left/(lengths[i-1]||1));draw.push([mix(points[i-1][0],points[i][0],t),mix(points[i-1][1],points[i][1],t)]);left-=lengths[i-1];if(left<=0)break}
  lines(draw,color,width);
 }
-const galaxyDust=Array.from({length:2590},(_,i)=>{
- const radius=Math.sqrt(random()), arm=i%4,angle=arm*Math.PI/2+radius*5.1+(random()-.5)*(i%5===0?5:1.2);
- return {radius,angle,height:(random()-.5)*(.27-radius*.15),light:random(),warm:i%11===0};
+// Campus 3D replaces the abstract star galaxy (frames 321-382): real OSM
+// building footprints extruded as purple blocks over the road network and
+// water bodies, starfield retained behind. Geometry in
+// assets/campus3d-data.js ((c) OpenStreetMap contributors, ODbL).
+// Timing keeps the galaxy scene's beats: ignition at 321, title fade
+// 329-334, shuyuan labels lighting at their original frames.
+const campusData=typeof window!=='undefined'&&window.CAMPUS3D?window.CAMPUS3D:{buildings:[],roads:[],waters:[]};
+const campusBuildings=campusData.buildings.map(([pts,h])=>{
+ let cx=0,cy=0;const n=pts.length/2;
+ for(let i=0;i<pts.length;i+=2){cx+=pts[i];cy+=pts[i+1]}
+ return {pts,h,cx:cx/n,cy:cy/n};
 });
-function galaxy(f){
- const bg='#12121a';rect(0,0,W,H,bg);
- // The cover is out before the attack. The field starts from its own light, in the same place.
- const grow=keys(f,[[321,.17],[323,.35],[326,.60],[330,.84],[336,.98],[352,1.10],[365,1.22],[382,1.40]]);
- const pan=range(f,330,382),tilt=mix(.48,.29,smooth(pan)),rot=-.46+.46*ease(pan),cx=mix(641,553,pan),cy=mix(356,389,pan);
- function project(r,a,h){let u=Math.cos(a+rot)*r,v=Math.sin(a+rot)*r;const perspective=1/(1-v*.26);return [cx+u*646*grow*perspective,cy+(v*558*tilt-h*490)*grow*perspective,perspective]}
- const reach=keys(f,[[321,.15],[323,.32],[326,.56],[330,.86],[336,1.02]]);
- const ignition=Math.exp(-Math.max(0,f-321)/4),nextHit=f<336?0:Math.exp(-(f-336)/3);
- g.save();
- borderGlow(cx,cy,32+163*grow,'rgba(196,148,230,'+(.12+.22*ignition+.09*nextHit)+')');
- for(const s of galaxyDust){
-   if(s.radius>reach)continue;
-   const [x,y,d]=project(s.radius,s.angle,s.height),a=Math.min(1,(.16+.83*s.light+.27*Math.exp(-Math.abs(reach-s.radius-.06)*15))*Math.min(1,(reach-s.radius)*28+.20));
-   const r=(.54+s.light*s.light*1.29)*Math.min(1,grow*2.5+.08)*d;
-   circle(x,y,r,(s.warm?'rgba(223,173,225,':'rgba(228,225,246,')+a+')');
- }
- g.restore();
- const labels=[['新雅书院',.43,2.51,331],['致理书院',.50,3.16,336],['日新书院',.65,4.52,341],['未央书院',.65,5.36,346],['探微书院',.61,.18,351],['行健书院',.60,1.34,358],['求真书院',.81,1.98,365]];
- labels.forEach(([name,r,a,k],i)=>{if(f<k)return;
-   const [x,y]=project(r,a,.024),lit=ease(range(f,k,k+4)),glint=tap(f,k,8);
-   withAlpha(lit,()=>{ring(x,y,5+13*glint,'rgba(217,180,235,'+(.32+.4*glint)+')',1.2);circle(x,y,2.5+glint*2,'#f4daff');const side=[0,2,6].includes(i)?-1:1,dy=i===6?16:-12;
-    lines([[x+5*side,y-1],[x+14*side,y+dy],[x+25*side,y+dy]],'#ceb2d9',1.25);
-    g.save();g.shadowColor='#0c0913';g.shadowBlur=4;txt(name,x+29*side,y+dy+6,21,'#f5eef7',600,sans,side===1?'left':'right');g.restore()});
+// Height tiers: [roof, wall base] rgb, low / mid / high.
+const campusTiers=[[[98,72,132],[36,26,58]],[[152,118,188],[60,44,90]],[[216,180,242],[94,70,134]]];
+// Shuyuan anchors in metres from campus centre (approximate; OSM has no
+// shuyuan tags), preferred label side, original galaxy label frame.
+const campusLabels=[
+ ['日新书院',-128,367,1,341],['未央书院',384,301,1,346],
+ ['致理书院',-529,256,-1,336],['探微书院',598,33,1,351],
+ ['行健书院',213,-390,1,358],['求真书院',-640,-412,-1,365],
+ ['新雅书院',-470,145,-1,331]];
+function campus(f){
+ rect(0,0,W,H,'#10101a');
+ stars.forEach(([x,y,r])=>circle(x,y,.5+r*.7,'rgba(220,220,235,'+(.10+r*.30)+')'));
+ const t=smooth(range(f,321,382));
+ const az=(-16+24*t)*Math.PI/180,el=(54-8*t)*Math.PI/180;
+ const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ // Entrance mirrors the galaxy ignition: fade and settle in by 330,
+ // the frame the title starts fading, so the cut from the darkened
+ // terminal cover does not jump.
+ const enter=ease(range(f,321,330));
+ const scale=(.207+.047*t)*(.86+.14*enter);
+ const proj=(x,y,z)=>{const rx=x*ca-y*sa,ry=x*sa+y*ca;
+  return [640+rx*scale,403-(ry*se+z*ce)*scale,ry]};
+ const poly=(pts,z)=>{g.beginPath();
+  for(let i=0;i<pts.length;i+=2){const [x,y]=proj(pts[i],pts[i+1],z);
+   if(i===0)g.moveTo(x,y);else g.lineTo(x,y)}
+  g.closePath()};
+ withAlpha(ease(range(f,321,327)),()=>{
+  borderGlow(640,403,200,'rgba(196,148,230,'+(.10*Math.exp(-Math.max(0,f-321)/4))+')');
+  for(const [pts,isArea] of campusData.waters){
+   if(isArea){poly(pts,0);g.fillStyle='rgba(34,44,104,.84)';g.fill();
+    g.strokeStyle='rgba(92,110,190,.86)';g.lineWidth=.7;g.stroke()}
+   else{poly(pts,0);g.strokeStyle='rgba(70,88,170,.75)';g.lineWidth=2;g.stroke()}
+  }
+  for(const [pts,w,a] of campusData.roads){
+   g.beginPath();
+   for(let i=0;i<pts.length;i+=2){const [x,y]=proj(pts[i],pts[i+1],0);
+    if(i===0)g.moveTo(x,y);else g.lineTo(x,y)}
+   g.strokeStyle='rgba(196,178,222,'+(a/255)+')';
+   g.lineWidth=Math.max(.5,w/1.5);g.stroke();
+  }
+  // Painter order, far buildings first.
+  const order=[...campusBuildings].sort((a,b)=>
+   -((a.cx*sa+a.cy*ca)-(b.cx*sa+b.cy*ca)));
+  for(const b of order){
+   const [roof,wall]=campusTiers[b.h<15?0:b.h<30?1:2];
+   const n=b.pts.length/2,base=[],top=[];
+   for(let i=0;i<n;i++){
+    base.push(proj(b.pts[2*i],b.pts[2*i+1],0));
+    top.push(proj(b.pts[2*i],b.pts[2*i+1],b.h));
+   }
+   for(let i=0;i<n;i++){
+    const j=(i+1)%n;
+    const dx=b.pts[2*j]-b.pts[2*i],dy=b.pts[2*j+1]-b.pts[2*i+1];
+    const shade=.45+.75*Math.abs(dx*sa-dy*ca)/(Math.hypot(dx,dy)+1e-6);
+    g.beginPath();
+    g.moveTo(base[i][0],base[i][1]);g.lineTo(base[j][0],base[j][1]);
+    g.lineTo(top[j][0],top[j][1]);g.lineTo(top[i][0],top[i][1]);
+    g.closePath();
+    g.fillStyle='rgba('+wall.map(c=>Math.min(255,Math.round(c*shade))).join(',')+',.94)';
+    g.fill();
+   }
+   g.beginPath();
+   top.forEach(([x,y],i)=>i===0?g.moveTo(x,y):g.lineTo(x,y));
+   g.closePath();
+   g.fillStyle='rgb('+roof.join(',')+')';g.fill();
+   g.strokeStyle='rgba(228,214,244,.63)';g.lineWidth=.6;g.stroke();
+  }
  });
- circle(cx,cy,3.4+3.5*ignition+1.4*nextHit,'#f7dbe7');
- if(f>329)withAlpha(range(f,329,334),()=>txt('清华大学',cx+9,cy-8,24,'#edb8dc',750));
+ // Labels: boxes de-overlapped over the full set every frame (leader
+ // lines absorb the shift), so a label lighting later never pushes an
+ // earlier one. Each lights at its original galaxy frame.
+ g.font='600 19px '+serif;
+ const boxes=campusLabels.map(([name,x,y,side,k])=>{
+  const [ax,ay]=proj(x,y,70),w=g.measureText(name).width;
+  return {name,ax,ay,k,w,h:25,lx:side>0?ax+17:ax-17-w,ly:ay-31};
+ });
+ for(let iter=0;iter<60;iter++){
+  let moved=false;
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){
+   const a=boxes[i],b=boxes[j];
+   if(a.lx<b.lx+b.w+7&&b.lx<a.lx+a.w+7&&a.ly<b.ly+b.h&&b.ly<a.ly+a.h){
+    const push=(a.h-Math.abs(a.ly-b.ly))/2+1.5;
+    if(a.ly<=b.ly){a.ly-=push;b.ly+=push}else{a.ly+=push;b.ly-=push}
+    moved=true;
+   }
+  }
+  if(!moved)break;
+ }
+ for(const b of boxes){
+  if(f<b.k)continue;
+  const lit=ease(range(f,b.k,b.k+4)),glint=tap(f,b.k,8);
+  withAlpha(lit,()=>{
+   ring(b.ax,b.ay,4+9*glint,'rgba(217,180,235,'+(.32+.4*glint)+')',1.2);
+   const ex=b.ax<b.lx?b.lx:b.lx+b.w;
+   lines([[b.ax,b.ay],[ex,b.ly+b.h/2]],'rgba(205,190,228,.82)',1.3);
+   circle(b.ax,b.ay,2.7,'#f2eafc');
+   g.save();g.font='600 19px '+serif;g.textAlign='left';g.textBaseline='alphabetic';
+   g.lineWidth=3;g.strokeStyle='#0c0916';
+   g.strokeText(b.name,b.lx,b.ly+19);
+   g.fillStyle='#f0eafa';g.fillText(b.name,b.lx,b.ly+19);g.restore();
+  });
+ }
+ if(f>329)withAlpha(range(f,329,334),
+  ()=>txt('清 华 大 学',640,72,29,'#d8b4e6',600,serif,'center'));
 }
 
 function pointer(x,y,label,color,side=1){
  g.save();g.translate(x,y);g.beginPath();g.moveTo(0,0);g.lineTo(2,20);g.lineTo(7,14);g.lineTo(14,22);g.lineTo(17,19);g.lineTo(11,11);g.lineTo(20,10);g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#24192a';g.lineWidth=1;g.stroke();
- g.font='500 13px '+mono;const w=g.measureText(label).width+16;
- const xx=side===1?14:-w+1;rounded(xx,20,w,21,3,color);type(label,xx+7,35,13,'#2a2330');g.restore();
+ g.font='600 13px '+sans;const w=g.measureText(label).width+16;
+ const xx=side===1?14:-w+1;rounded(xx,20,w,21,3,color);txt(label,xx+7,35,13,'#2a2330',600,sans);g.restore();
 }
 function screenChrome(title){
  rounded(0,0,1184,636,8,'#1c1a22');rect(0,0,1184,42,'#27252c');
@@ -630,22 +716,24 @@ function researchPage(f,interactive=true){
  screenChrome('THU  /  LIFE SCIENCES  /  PUBLICATIONS');
  const cursors=[];
  function add(box,at,d,id,tag,corner,draw){constructLayer(f,{box,at,d,id,tag,corner},draw,interactive,cursors)}
- add([20,57,1143,56],386,7,0,'header',0,()=>{rect(20,57,1143,56,'#332a3a');txt('生命科学学院',41,95,25,'#f8edf7',700);type('RESEARCH      PUBLICATIONS      ARCHIVE',689,94,15,'#cdbfd0')});
- add([44,143,462,38],388,4,1,'section',0,()=>type('STRUCTURAL BIOLOGY',47,171,17,'#cca6df'));
- add([42,183,520,92],390,6,4,'title',2,()=>txt('人源剪接体',40,262,71,'#f6eef1',750,serif));
- add([42,273,520,81],394,5,2,'subtitle',0,()=>txt('三维结构解析',43,342,61,'#d5a6df',700,serif));
- add([581,138,553,334],391,8,1,'structure',0,()=>{rect(581,138,553,334,'#fafafa');fit('bio',583,144,550,322)});
- add([47,370,504,43],398,5,3,'byline',1,()=>txt('施一公研究组  /  清华大学生命学院',47,401,21,'#dbcfdc'));
- add([47,427,184,44],400,5,6,'journal',0,()=>{rounded(47,428,183,40,20,'#dbc7de');type('CELL  ·  2017',72,455,16,'#332737')});
- add([43,504,1092,99],403,6,7,'panel',2,()=>rect(43,504,1092,99,'#29252f'));
- add([60,524,172,63],407,4,5,'metric',2,()=>txt('全球学术机构',62,566,23,'#eae2ed',650));
- add([228,516,239,74],409,4,0,'rank',0,()=>txt('第 3 位',230,572,42,'#d4aedc',750));
- // The index cursor frames exactly the index line it names; a wider box
- // would spill over the source line below and read as framing that instead.
- add([505,519,248,40],413,5,3,'index',0,()=>type('NATURE INDEX 2026',507,550,20,'#e5d7e9'));
- add([505,557,600,37],415,5,2,'source',1,()=>txt('按入选期刊论文贡献份额（Share）',506,582,17,'#beafc3'));
+ add([20,57,1143,56],386,7,0,'编目',0,()=>{rect(20,57,1143,56,'#332a3a');txt('生命科学学院',41,95,25,'#f8edf7',700);type('RESEARCH      PUBLICATIONS      ARCHIVE',689,94,15,'#cdbfd0')});
+ add([44,143,462,38],388,4,1,'校对',0,()=>type('STRUCTURAL BIOLOGY',47,171,17,'#cca6df'));
+ add([42,183,520,92],390,6,4,'校对',2,()=>txt('人源剪接体',40,262,71,'#f6eef1',750,serif));
+ add([42,273,520,81],394,5,2,'校对',0,()=>txt('三维结构解析',43,342,61,'#d5a6df',700,serif));
+ add([581,138,553,334],391,8,1,'编目',0,()=>{rect(581,138,553,334,'#fafafa');fit('bio',583,144,550,322)});
+ add([47,370,504,43],398,5,3,'核查',1,()=>txt('施一公研究组  /  清华大学生命学院',47,401,21,'#dbcfdc'));
+ add([47,427,184,44],400,5,6,'核查',0,()=>{rounded(47,428,183,40,20,'#dbc7de');type('CELL  ·  2017',72,455,16,'#332737')});
+ add([43,504,1092,99],403,6,7,'核查',2,()=>rect(43,504,1092,99,'#29252f'));
+ add([60,524,172,63],407,4,5,'核查',2,()=>txt('全球学术机构',62,566,23,'#eae2ed',650));
+ add([228,516,239,74],409,4,0,'核查',0,()=>txt('第 3 位',230,572,42,'#d4aedc',750));
+ // Cursor tags are editorial verbs matched to the framed content:
+ // 校对 for titles/sections, 编目 for lists/plates, 核查 for data/sources.
+ // The 核查 cursor frames exactly the index line; a wider box would spill
+ // over the source line below and read as framing that instead.
+ add([505,519,248,40],413,5,3,'核查',0,()=>type('NATURE INDEX 2026',507,550,20,'#e5d7e9'));
+ add([505,557,600,37],415,5,2,'核查',1,()=>txt('按入选期刊论文贡献份额（Share）',506,582,17,'#beafc3'));
  if(interactive && f>=419 && f<444){
-  const fixes=[[420,42,184,483,90,'type',0],[422,580,137,554,334,'figure',1],[425,44,428,185,42,'journal',6],[428,505,518,248,40,'index',3],[431,42,504,1092,98,'align',7]];
+  const fixes=[[420,42,184,483,90,'核查',0],[422,580,137,554,334,'编目',1],[425,44,428,185,42,'核查',6],[428,505,518,248,40,'核查',3],[431,42,504,1092,98,'编目',7]];
   fixes.forEach(([k,x,y,w,h,tag,id])=>{
     if(f<k||f>k+11)return;
     const d=ease(range(f,k,k+4)),o=1-range(f,k+6,k+11),px=x+w*(.77+.23*d),py=y+h;
@@ -667,41 +755,41 @@ function reactorPage(f,interactive=true){
   constructLayer(f,{box,at,d,id,tag,corner},draw,interactive,handles);
  }
  // The photograph is one continuous plate. Its detail and caption layers are revealed by their own handles.
- layer([98,73,850,519],449,12,1,'全景',0,()=>{
+ layer([98,73,850,519],449,12,1,'编目',0,()=>{
   cover('reactor',98,73,850,519,1,.54,.50);
  });
- layer([98,307,850,285],457,6,3,'底色',2,()=>{
+ layer([98,307,850,285],457,6,3,'编目',2,()=>{
   rect(98,307,850,285,grad(0,307,0,592,[[0,'#00000000'],[1,'#16101fde']]));
  });
  const tags=['工程全景','图版底色','工程名称','研发单位'];
  tags.forEach((name,i)=>{
   const y=114+41*i,k=[449,457,467,475][i];
-  layer([990,y,167,31],k,4,4+i,'图层',i%2,()=>{
+  layer([990,y,167,31],k,4,4+i,'编目',i%2,()=>{
    rect(990,y,167,31,i===0?'#584364':'#39333f');
    circle(1006,y+16,4,['#aaddbb','#93c3e5','#efc683','#c999dc'][i]);
    txt(name,1021,y+23,15,'#efe7f0');
   });
  });
- layer([121,377,448,39],460,4,5,'分类',0,()=>{
+ layer([121,377,448,39],460,4,5,'校对',0,()=>{
   type('NATIONAL ENGINEERING PROJECT',124,407,15,'white');
  });
- layer([119,408,375,80],464,6,2,'标题',2,()=>{
+ layer([119,408,375,80],464,6,2,'校对',2,()=>{
   txt('石岛湾',121,476,65,'white',700,serif);
  });
- layer([123,479,648,59],469,5,6,'项目名',0,()=>{
+ layer([123,479,648,59],469,5,6,'校对',0,()=>{
   txt('高温气冷堆核电站',125,526,35,'white',600);
  });
- layer([122,537,802,37],474,6,0,'署名',1,()=>{
+ layer([122,537,802,37],474,6,0,'核查',1,()=>{
   txt('清华大学牵头技术研发   /   2023 年投入商业运行',125,563,20,'#f2e9f2');
  });
- layer([990,315,174,95],470,6,4,'排名',0,()=>{
+ layer([990,315,174,95],470,6,4,'核查',0,()=>{
   txt('#1',993,400,72,'#dcb5e7',750);
  });
- layer([994,411,166,76],478,5,1,'学科',3,()=>{
+ layer([994,411,166,76],478,5,1,'核查',3,()=>{
   txt('能源科学与工程',997,440,20,'#f1e7f2',650);
   txt('世界第 1 位',998,472,18,'#dbcade');
  });
- layer([995,500,166,70],483,5,3,'来源',0,()=>{
+ layer([995,500,166,70],483,5,3,'核查',0,()=>{
   txt('软科世界一流学科',998,530,15,'#c1b5c7');type('GRAS  2026',998,559,14,'#c1b5c7');
  });
  handles.forEach(draw=>draw());
@@ -969,7 +1057,7 @@ function closing(f){
  rect(0,0,W,H,grad(0,0,0,H,[[0,'#10101a67'],[.5,'#17101ca8'],[1,'#13101b86']]));
  withAlpha(.85+.15*range(p,0,.2),()=>wordmark(640,352,420+6*ease(p)));
 }
-const scenes=[opener,flash,identity,landmarks,brand,terminal,galaxy,editor,editor,mosaic,gateScene,history,board,flight,orbit,motto,closing];
+const scenes=[opener,flash,identity,landmarks,brand,terminal,campus,editor,editor,mosaic,gateScene,history,board,flight,orbit,motto,closing];
 function drawFrame(frame){
  const f=Math.max(0,Math.min(1164,Math.floor(frame)));
  g.save();g.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);g.lineJoin='round';g.lineCap='round';

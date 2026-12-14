@@ -45,6 +45,18 @@ Fork 自 [HaoYuanxinn/tsinghua-promo-prompts](https://github.com/HaoYuanxinn/tsi
 7. **多光标标签对位**：剪接体镜 index 光标的框原宽 460px，远超
    「NATURE INDEX 2026」文字且下沿压到来源行，标签与框选对不上；
    框收紧到索引行本身（248px），align 框保持整块底栏，两者不再串位。
+8. **校园 3D 替代书院星图**（321–382 帧，原帧区间与转场不变）：
+   OpenStreetMap 清华园建筑轮廓（核心区 1073 栋）按高度分三档紫色
+   拉伸成体块，叠道路线网与荷塘等水系，星点背景保留，镜头缓转
+   俯冲；七书院标注引线避让、沿用星图原出场帧依次点亮，校名
+   329 帧起淡入。几何数据预处理为 `film-v4/assets/campus3d-data.js`
+   （建筑高度仅约 6% 有真实楼层标注，其余按占地面积加确定性哈希
+   生成；书院位置为近似坐标，OSM 无书院标注）。
+
+## 数据来源
+
+校园 3D 几何数据 © OpenStreetMap contributors，依 Open Database
+License (ODbL) 1.0 使用：https://www.openstreetmap.org/copyright
 
 ## 运行
 

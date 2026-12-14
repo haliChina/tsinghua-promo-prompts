@@ -36,7 +36,7 @@ const surface={
   }
 };
 vm.createContext(surface);
-for (const file of ['content.js','film.js']) vm.runInContext(fs.readFileSync(path.join(base,file),'utf8'),surface,{filename:file});
+for (const file of ['content.js','assets/campus3d-data.js','film.js']) vm.runInContext(fs.readFileSync(path.join(base,file),'utf8'),surface,{filename:file});
 async function main(){
  await surface.window.filmReady;
  const samples=[23,39,54,78,84,88,92,96,100,103,106,111,114,118,122,126,130,132,137,139,141,142,144,151,159,177,190,205,213,226,237,251,265,270,273,276,280,294,298,306,311,318,320,321,323,326,330,336,339,349,365,382,385,392,395,400,405,410,419,430,444,483,518,548,557,574,595,609,619,625,632,639,650,670,681,685,699,712,729,744,759,774,790,801,809,813,815,820,835,851,864,874,876,883,891,906,921,931,936,944,951,960,966,981,988,996,997,1008,1014,1024,1032,1103,1152];
