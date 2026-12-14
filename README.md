@@ -10,8 +10,11 @@ Fork 自 [HaoYuanxinn/tsinghua-promo-prompts](https://github.com/HaoYuanxinn/tsi
 
 1. **身份字体**：THU / TSINGHUA / 结尾署名弃用通用无衬线，改衬线展示体
    （`displayFace`，Noto Serif CJK SC Bold 的拉丁字形）。
-2. **斜杠光标贴字**：原版揭示裁切用线性进度、斜杠用 ease 进度，两者不同步，
-   斜杠飘在已揭示文字右侧远处；改为同一线性进度，斜杠紧贴揭示边缘。
+2. **移除斜杠**：身份镜揭示边缘的紫斜杠与结尾 `THU\` 署名斜杠源自
+   Anthropic 原版 `A\` 标志母题（开场 `A\` 展开为 `ANTHROP\C`、结尾黑底
+   落版），是 Anthropic 的 logo 元素，不是清华的任何标志，搬过来意义不明。
+   故两处斜杠全部移除：THU 对焦后直接 clip 干净揭示 TSINGHUA，结尾署名
+   只留居中的 THU。
 3. **清华园四景**：默认 `'gemini-haiku'` 版：Gemini 示意图布局原样
    （纯纸色底、无照片，居中衬线列表，中文 68 逻辑 px、行距 118，
    右上角极小计数），英文全部丢掉（无英文小字、无页眉，只留数字计数），

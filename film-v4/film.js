@@ -166,15 +166,18 @@ function identity(f){
   }
   withAlpha(1-range(f,143,155),()=>{const beam=grad(261,0,1019,0,[[0,'#fff0'],[.35,'#fffb'],[.5,'#fff'],[.65,'#fffb'],[1,'#fff0']]);rect(0,0,W,H,beam)});
  }
- const focus=ease(range(f,148,157)),spread=range(f,170,185);
+ const focus=ease(range(f,148,157));
  if(f<175){
    const op=1-range(f,170,175);withAlpha(op*focus,()=>{g.save();const blur=(1-focus)*10;if(blur>0.3)g.filter='blur('+blur.toFixed(2)+'px)';txt('THU',640,423,151,ink,700,displayFace,'center');g.restore()});
  }
- if(f>=171){const s=ease(spread);withAlpha(range(f,171,176),()=>{
+ // Clean reveal, no slash: the slash was the Anthropic A\ logo motif
+ // transplanted from the original film; it is not a Tsinghua mark, so
+ // THU simply expands into TSINGHUA with nothing riding the edge.
+ if(f>=171)withAlpha(range(f,171,176),()=>{
    const name='TSINGHUA';const w=widthOf(name,91,700,displayFace),left=640-w/2;
-   g.save();g.beginPath();g.rect(left,252,w*range(f,171,185)+1,216);g.clip();txt(name,left,404,91,ink,700,displayFace);g.restore();
-   if(f<184){const edge=left+w*range(f,171,185);lines([[edge+7,329],[edge+31,403]],purple,11)}
- });}
+   const edge=left+w*range(f,171,185);
+   g.save();g.beginPath();g.rect(left,252,Math.max(0,edge-left),216);g.clip();txt(name,left,404,91,ink,700,displayFace);g.restore();
+ });
  vignette(.13);
 }
 const LANDMARKS_LAYOUT='gemini-haiku'; // 'gemini-haiku' = gemini layout unchanged except the highlight: no big block wrapping name + sublabel, instead a purple bar behind the active Chinese name only, bar height about 0.72 of the glyph height so glyph tops leak out above it, near-black name over the bar, English dropped entirely (no sublabels, no header, numeric counter only); 'haiku' = Claude-original Haiku shot: left-aligned serif list on paper, near-black active name over a purple bar shorter than the glyphs so the glyph tops leak out above the bar; 'peek' = scrolling-window list: active item centered in the purple block, neighbours clipped to a thin slice leaking out above and below the block; 'gemini-band' = gemini scheme compressed into a middle band with large paper margins above and below (Claude-original Haiku shot); 'gemini' = pure paper, centered serif list, English sublabels always shown, highlight block wraps name + sublabel; 'minimal' = paper, faint photo wash, centered serif list, highlight block on the name only; 'center' = full-bleed photo, list panel centered; 'below' = photo on top, framed list under it; 'side' = previous left list
@@ -951,8 +954,7 @@ function orbit(f){
  if(f<1011)orbitalPlate(f);
  if(f>=1003){const a=ease(range(f,1003,1011));withAlpha(a,()=>rect(0,0,W,H,spaceInk));
   if(f>=1006){const enter=ease(range(f,1006,1019)),size=mix(193,121,enter),dx=mix(34,0,enter);
-   withAlpha(enter,()=>{g.save();g.translate(640+dx,360);txt('THU',-9,size*.36,size,'#f8f2f1',700,displayFace,'center');
-    const ww=widthOf('THU',size,700,displayFace);lines([[ww/2+2,-size*.36],[ww/2+18,size*.35]],'#bc8bc9',Math.max(5,size*.07));g.restore()});
+   withAlpha(enter,()=>{g.save();g.translate(640+dx,360);txt('THU',0,size*.36,size,'#f8f2f1',700,displayFace,'center');g.restore()});
   }
  }
 }
