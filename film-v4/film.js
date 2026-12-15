@@ -105,16 +105,16 @@ const flashCards=[
 // Bottom signal trace, same slot on every flash card (full width,
 // y 609-664, green, 2px). The shape follows each card's content instead
 // of one flat squiggle pasted everywhere: the rank card carries the real
-// THE ranking trend 2017-2026 (35,30,22,23,20,16,16,12,12,12; smaller
+// THE ranking trend 2017-2027 (35,30,22,23,20,16,16,12,12,12,11; smaller
 // rank climbs), drawn on within its 90-93 frames and held complete.
 function flashTrace(i,f){
- const ranks=[35,30,22,23,20,16,16,12,12,12];
+ const ranks=[35,30,22,23,20,16,16,12,12,12,11];
  const yAt=u=>{
   switch(i){
    case 0:return 660-12*Math.min(3,Math.floor(u*4)); // quantum Hall plateaus
    case 1:return 664-55*u*u; // satellite ascent
-   case 2:{const t=u*9,j=Math.min(8,Math.floor(t)),r=mix(ranks[j],ranks[j+1],t-j);
-     return 664-55*(35-r)/23} // THE rank 35 -> 12
+   case 2:{const t=u*10,j=Math.min(9,Math.floor(t)),r=mix(ranks[j],ranks[j+1],t-j);
+     return 664-55*(35-r)/24} // THE rank 35 -> 11
    case 3:return Math.floor(u*12)%2?640:656; // index query pulse
    case 4:return 640+14*Math.sin(u*Math.PI*6); // spliceosome strand
    case 5:return 648; // bamboo-slip binding cord
