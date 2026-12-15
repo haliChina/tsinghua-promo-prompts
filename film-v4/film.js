@@ -1232,14 +1232,15 @@ function orbit(f){
 // orbit fade (1006), holds, then the camera pushes into the letters
 // (1041-1071, beat to beat): the hall photo inside the glyphs and the
 // full-frame photo share one registered rect, so zooming the letters by
-// 2.5x about (640,338) lands the photo exactly on motto()'s first frame.
+// 4x about (640,338) lands the photo exactly on motto()'s first frame,
+// glyph edges sweeping off-screen for a stronger push-through.
 // The official wordmark in closing() stays the final logo.
 function thuFillContent(f){
  const im=images.hall;
  // Final full-frame rect: motto cover('hall',zoom 1.65,px .44,py .53).
  const fsc=Math.max(W/im.width,H/im.height)*1.65;
  const Rf={x:(W-im.width*fsc)*.44,y:(H-im.height*fsc)*.53,w:im.width*fsc,h:im.height*fsc};
- const S=2.5,fx=640,fy=338;
+ const S=4,fx=640,fy=338;
  const R0={x:fx+(Rf.x-fx)/S,y:fy+(Rf.y-fy)/S,w:Rf.w/S,h:Rf.h/S};
  const grow=ease(range(f,1006,1028)),size=mix(170,302,grow),cy=mix(360,338,grow);
  const outline=ease(range(f,1006,1020)),fill=ease(range(f,1010,1026));
@@ -1252,9 +1253,11 @@ function thuFillContent(f){
  if(imgA>0)withAlpha(imgA,()=>g.drawImage(im,fx+(R0.x-fx)*s,fy+(R0.y-fy)*s,R0.w*s,R0.h*s));
  const letterA=enter*(1-smooth(range(f,1056,1069)));
  if(letterA>0&&fill>0){
-  // Supersampled mask so the zoomed glyphs stay clean until they fade.
-  const tmp=document.createElement('canvas');tmp.width=W*2;tmp.height=H*2;
-  const tg=tmp.getContext('2d');tg.scale(2,2);
+  // Supersampled mask so the zoomed glyphs stay clean until they fade;
+  // 3x during the 4x push-in, 2x while the word is still at rest size.
+  const ms=f>=1041?3:2;
+  const tmp=document.createElement('canvas');tmp.width=W*ms;tmp.height=H*ms;
+  const tg=tmp.getContext('2d');tg.scale(ms,ms);
   tg.font='700 '+size+'px '+displayFace;tg.textAlign='center';tg.textBaseline='alphabetic';
   tg.fillStyle='#fff';tg.fillText('THU',640,base);
   tg.globalCompositeOperation='source-in';
