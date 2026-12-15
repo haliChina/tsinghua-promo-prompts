@@ -103,7 +103,7 @@ const flashCards=[
  ['wire','#17151a','#ecc373','#dbb56a',55,'能源 / 工程','由','牵头研发的','高温气冷堆示范工程投入商运。'],
  ['letter','#eee9df','#201f24','#a975aa',55,'学术论文 · 作者单位','作者单位：','精密仪器系',''],
  ['news','#f8f5ee','#212027','#977e9a',56,'工程笔记','火星探测中，','团队参与','测控与数传编译码技术研发。'],
- ['social','#192734','#eaf3ef','#80b6c9',56,'今日科研','','团队研制天眸芯','让机器在极端光照下感知世界。'],
+ ['social','#f2f6f4','#1d2b2e','#5e957c',56,'今日科研','','团队研制天眸芯','让机器在极端光照下感知世界。'],
  ['badge','#dfe2e5','#26252a','#a57aa3',51,'学术交流','','','艺术博物馆'],
  ['news','#f0e8d7','#302321','#a77786',53,'清华校史','','美术学院成立','原中央工艺美术学院并入 · 1999'],
  ['red','#f3f0eb','#232128','#ba6a69',52,'学科排名','','能源科学与工程','世界第 1 · 软科 2026'],
@@ -114,14 +114,23 @@ const flashCards=[
 // Bottom signal trace: one identical shape on all sixteen flash cards
 // (full width, y 609-664, green, 2px) - the real THE ranking trend
 // 2017-2027 (35,30,22,23,20,16,16,12,12,12,11; smaller rank climbs).
-// The rank card draws it on within its 90-93 frames; every other card
-// shows the same complete line. No per-card shapes.
+// It grows continuously across the sixteen cards (area + line),
+// reaching the full trend only on the last card. No per-card shapes.
 function flashTrace(i,f){
  const ranks=[35,30,22,23,20,16,16,12,12,12,11];
  const yAt=u=>{const t=u*10,j=Math.min(9,Math.floor(t)),r=mix(ranks[j],ranks[j+1],t-j);
   return 664-55*(35-r)/24}; // THE rank 35 -> 11
- let trace=[];for(let j=0;j<106;j++){const u=j/105;trace.push([j*12.3,yAt(u)])}
- drawPath(trace,i===2?smooth(range(f,90,93)):1,'#5e957c',2);
+ // Continuous growth across the sixteen cards: card i draws the slice
+ // up to (i+1)/16 of the trend, advancing within the card, so the line
+ // climbs through the flash instead of resetting complete on each card.
+ const start=FLASH_STARTS[i],end=FLASH_STARTS[i+1];
+ const p=Math.min(1,(i+range(f,start,end))/16);
+ let trace=[];for(let j=0;j<106;j++){const u=j/105*p;trace.push([j*12.3*p,yAt(u)])}
+ if(p>0){g.beginPath();g.moveTo(0,664);trace.forEach(([x,y])=>g.lineTo(x,y));
+  g.lineTo(trace[trace.length-1][0],664);g.closePath();
+  g.fillStyle='rgba(94,149,124,.16)';g.fill()}
+ drawPath(trace,1,'#5e957c',2);
+ const tip=trace[trace.length-1];circle(tip[0],tip[1],3.4,'#5e957c');
 }
 function flashCard(i,f=93){
  const [kind,bg,fg,accent,baseSize,label,before,after,below]=flashCards[i];
@@ -129,7 +138,9 @@ function flashCard(i,f=93){
  const dark=[1,3,4,6,9].includes(i),muted=dark?'#ffffff32':'#554b543d',x=408,y=351;
  const face=flashFaces[i];
  rect(0,0,W,H,bg);rect(0,0,W,H,texture);
+ g.save();g.filter='blur(2.5px)';
  for(let j=0;j<18;j++)rect(50,208+j*13,111+(j*37+i*23)%151,2,muted);
+ g.restore();
  if(kind==='wire'||kind==='code'){
    for(let j=0;j<90;j++)rect(0,j*9,W,1,'#ffffff06');
    type(kind==='code'?'01   QUERY  /  INSTITUTION':'SCIENCE   /   TSINGHUA WIRE',x,247,15,accent);
@@ -140,11 +151,17 @@ function flashCard(i,f=93){
  }else if(kind==='red'){
    rect(x,205,697,49,'#ac363f');txt(label,x+12,241,25,'#fff7ee',700,face);
  }else if(kind==='social'){
-   circle(x+10,226,11,dark?'#6d9bb2':'#947bb3');rect(x+34,218,94,5,muted);rect(x+34,229,148,3,muted);
+   if(i===9){rounded(280,176,960,330,18,'#ffffff');frameBox(280,176,960,330,'#cfd8d2',2);
+    circle(x+12,224,13,'#5e957c');txt('清',x+12,231,15,'#ffffff',700,face,'center');
+    txt('清华科研',x+36,222,19,fg,700,face);type('@TSINGHUA_RESEARCH',x+36,242,13,'#7a8a82');
+    rect(280,462,960,1,'#dde5df');type('REPOST   /   LIKE   /   SHARE',x,492,14,'#8a9a90')}
+   else{circle(x+10,226,11,dark?'#6d9bb2':'#947bb3');rect(x+34,218,94,5,muted);rect(x+34,229,148,3,muted)}
  }else{
    if(kind==='letter')frameBox(199,68,907,562,muted,2);
    rect(300,193,800,2,muted);txt(label,x,234,18,dark?'#bfb2bd':'#7e7074',600,kind==='rank'?latinSans:face);
+   g.save();g.filter='blur(2px)';
    for(let j=0;j<4;j++)rect(313,503+j*14,193+(j*73)%320,3,muted);
+   g.restore();
  }
  const word='清华大学',ww=widthOf(word,fs,800,face);
  const singular=['search','code','letter'].includes(kind)||i===13;
@@ -155,13 +172,15 @@ function flashCard(i,f=93){
  if(i!==13)rect(x-3,y-fs*.60,ww+7,fs*.44,accent+'73');
  if(kind==='badge'){txt(word,x,y,fs,fg,800,face);txt(below,x,y+64,53,fg,750,face)}
  else{
-   txt(showBefore,x-3,y,fs,fg,600,face,'right');txt(word,x,y,fs,fg,800,face);txt(tail,x+ww+4,y,fs,fg,600,face);
+   const bw=widthOf(showBefore,fs,600,face),bs=bw>392?Math.floor(fs*392/bw):fs;
+   txt(showBefore,x-3,y,bs,fg,600,face,'right');txt(word,x,y,fs,fg,800,face);const tw=widthOf(tail,fs,600,face),ts=x+ww+4+tw>1252?Math.floor(fs*(1252-x-ww-4)/tw):fs;
+   txt(tail,x+ww+4,y,ts,fg,600,face);
    if(!singular&&below)txt(below,x,y+67,i===2||i===12?30:46,fg,600,face);
    if(kind==='code')txt(below,x,414,24,'#a8bc99',500,mono);
    if(i===7)type('DEPARTMENT OF PRECISION INSTRUMENT',x,418,17,'#736963');
  }
  flashTrace(i,f);
- vignette(.24);
+ vignette(.42);
 }
 function flash(f){
  const i=FLASH_STARTS.findIndex((v,j)=>j<16&&f>=v&&f<FLASH_STARTS[j+1]);
@@ -747,10 +766,11 @@ function campus(f){
  // Labels: boxes de-overlapped over the full set every frame (leader
  // lines absorb the shift), so a label lighting later never pushes an
  // earlier one. Each lights at its original galaxy frame.
- g.font='600 19px '+serif;
+ g.font='600 24px '+serif;
  const boxes=campusLabels.map(([name,x,y,side,k])=>{
   const [ax,ay]=proj(x,y,70),w=g.measureText(name).width;
-  return {name,ax,ay,k,w,h:25,lx:side>0?ax+17:ax-17-w,ly:ay-31};
+  const lx=Math.max(14,Math.min(W-14-w,side>0?ax+20:ax-20-w));
+  return {name,ax,ay,k,w,h:32,lx,ly:Math.max(46,Math.min(H-70,ay-40))};
  });
  for(let iter=0;iter<60;iter++){
   let moved=false;
@@ -772,10 +792,10 @@ function campus(f){
    const ex=b.ax<b.lx?b.lx:b.lx+b.w;
    lines([[b.ax,b.ay],[ex,b.ly+b.h/2]],'rgba(205,190,228,.82)',1.3);
    circle(b.ax,b.ay,2.7,'#f2eafc');
-   g.save();g.font='600 19px '+serif;g.textAlign='left';g.textBaseline='alphabetic';
-   g.lineWidth=3;g.strokeStyle='#0c0916';
-   g.strokeText(b.name,b.lx,b.ly+19);
-   g.fillStyle='#f0eafa';g.fillText(b.name,b.lx,b.ly+19);g.restore();
+   g.save();g.font='600 24px '+serif;g.textAlign='left';g.textBaseline='alphabetic';
+   g.lineWidth=4.5;g.strokeStyle='#0c0916';
+   g.strokeText(b.name,b.lx,b.ly+24);
+   g.fillStyle='#f0eafa';g.fillText(b.name,b.lx,b.ly+24);g.restore();
   });
  }
  if(f>329)withAlpha(range(f,329,334),
@@ -964,7 +984,9 @@ function mosaic(f){
   const pan=smooth(range(f,503,529));g.translate(-592-605*pan,-318-332*pan);
   const hx=Math.ceil(640/(scale*1206))+1,hy=Math.ceil(360/(scale*659))+1;
   for(let j=-hy;j<=hy;j++){for(let i=-hx;i<=hx;i++){
-  g.drawImage(cache[tileId(i,j)],i*1210,j*664,1184,636)}}
+  const c=cache[tileId(i,j)],hv=(i<=1&&j<=1&&i>=0&&j>=0)?0:((i*31+j*17)%4+4)%4;
+  const sw=c.width*(hv?.82:1),sh=c.height*(hv?.82:1);
+  g.drawImage(c,(c.width-sw)*(hv%2),(c.height-sh)*(hv>>1),sw,sh,i*1210,j*664,1184,636)}}
   // Reference mechanism: the agents keep working while the page shrinks
   // into the mosaic. Cursors live in tile space, so pointer and label
   // shrink with the page; they fade once tiles get too small to read.
@@ -1057,7 +1079,7 @@ const nodeX=492,nodeY=345;
 function gateScene(f){
  sheet();
  if(f<625){
-  const hit=burst(f,[562,576,583,591,598,606,613]),jump=keys(f,[[561,1],[572,1],[596,1],[606,1.035],[611,1.09],[615,1.38],[618,2.4],[621,5.2],[624,17]]);
+  const hit=burst(f,[562,568,576,583,591,598,606,613]),jump=keys(f,[[561,1],[572,1],[596,1],[606,1.035],[611,1.09],[615,1.38],[618,2.4],[621,5.2],[624,17]]);
   const move=ease(range(f,606,623));
   camera(mix(640,nodeX,move),mix(360,nodeY,move),jump,()=>{
     // Interpretability alignment: uniform static dots (the original grid
@@ -1067,10 +1089,10 @@ function gateScene(f){
     for(let j=0;j<7;j++)for(let i=0;i<13;i++){
      circle(nodeX+(i-4)*73,nodeY+(j-3)*73,3.75,'#39323a');
     }
-    edges.forEach(([i,j],n)=>{const s=594+n*2;if(f<s)return;const end=[nodeX+(i-4)*73,nodeY+(j-3)*73];drawPath([[nodeX,nodeY],end],ease(range(f,s,s+8)),'#9958a8',1.8);circle(...end,3.1,'#9958a8')});
-    if(f>=590){const s=ease(range(f,590,599)),r=4+13*s+hit*4;circle(nodeX,nodeY,r,'#9654a3');ring(nodeX,nodeY,r+8+12*hit,'#b496b76b',1)}
+    edges.forEach(([i,j],n)=>{const s=576+n*3;if(f<s)return;const end=[nodeX+(i-4)*73,nodeY+(j-3)*73];drawPath([[nodeX,nodeY],end],ease(range(f,s,s+8)),'#9958a8',1.8);circle(...end,3.1,'#9958a8')});
+    if(f>=568){const s=ease(range(f,568,580)),r=4+13*s+hit*4;circle(nodeX,nodeY,r,'#9654a3');ring(nodeX,nodeY,r+8+12*hit,'#b496b76b',1)}
   });
-  if(f>=596&&f<621)withAlpha(range(f,596,604)*(1-range(f,615,621)),()=>txt('自强不息，厚德载物',640,652,27,ink,500,serif,'center'));
+  if(f>=584&&f<621)withAlpha(range(f,584,592)*(1-range(f,615,621)),()=>txt('自强不息，厚德载物',640,652,27,ink,500,serif,'center'));
   if(f>=621){const end=range(f,621,625);circle(640,360,85+620*end*end,'#9654a3')}
   return;
  }
