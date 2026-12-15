@@ -680,10 +680,12 @@ function campus(f){
   ()=>txt('清 华 大 学',640,72,29,'#d8b4e6',600,serif,'center'));
 }
 
-function pointer(x,y,label,color,side=1){
+function pointer(x,y,label,color,side=1,above=false){
  g.save();g.translate(x,y);g.beginPath();g.moveTo(0,0);g.lineTo(2,20);g.lineTo(7,14);g.lineTo(14,22);g.lineTo(17,19);g.lineTo(11,11);g.lineTo(20,10);g.closePath();g.fillStyle=color;g.fill();g.strokeStyle='#24192a';g.lineWidth=1;g.stroke();
  g.font='600 13px '+sans;const w=g.measureText(label).width+16;
- const xx=side===1?14:-w+1;rounded(xx,20,w,21,3,color);txt(label,xx+7,35,13,'#2a2330',600,sans);g.restore();
+ // above: label sits inside the frame at the pointer corner instead of
+ // hanging below the frame's bottom edge over the next element / tile edge.
+ const xx=side===1?14:-w+1,yy=above?-41:20;rounded(xx,yy,w,21,3,color);txt(label,xx+7,yy+15,13,'#2a2330',600,sans);g.restore();
 }
 function screenChrome(title){
  rounded(0,0,1184,636,8,'#1c1a22');rect(0,0,1184,42,'#27252c');
@@ -865,12 +867,18 @@ function mosaic(f){
   // into the mosaic. Cursors live in tile space, so pointer and label
   // shrink with the page; they fade once tiles get too small to read.
   if(f<540){
+   // Job boxes are tile-local element bounds (the reactor/research page
+   // coordinates as drawn into the 1184x636 tile), NOT editor screen
+   // coordinates: the editor shot wraps the page in mapped(48,42), and
+   // carrying that offset in here shifted every frame 48px right and 42px
+   // down, spilling the photo frame over the LAYERS panel and pushing the
+   // #1 frame past the tile edge with its label sunk below the tile.
    const jobs=[
-    [0,0,146,115,850,519,'编目',1,0],
-    [0,0,167,450,375,80,'校对',2,6],
-    [0,0,1038,357,166,95,'核查',4,12],
-    [1210,0,553,561,248,40,'核查',3,3],
-    [1210,0,90,225,520,92,'校对',4,9],
+    [0,0,98,73,850,519,'编目',1,0],
+    [0,0,119,408,375,80,'校对',2,6],
+    [0,0,990,315,174,95,'核查',4,12],
+    [1210,0,505,519,248,40,'核查',3,3],
+    [1210,0,42,183,520,92,'校对',4,9],
    ];
    withAlpha(1-range(f,528,540),()=>jobs.forEach(([ox,oy,x,y,w,h,tag,id,off])=>{
     const c=((f-503+off)%18)/18,d=ease(Math.min(1,c/.45)),o=c<.7?1:1-(c-.7)/.3;
@@ -878,7 +886,7 @@ function mosaic(f){
     const px=ox+x+w*(.72+.28*d),py=oy+y+h;
     withAlpha(o,()=>{frameBox(ox+x,oy+y,w*(.72+.28*d),h,cursorColors[id],1.6);
      rect(px-3,py-3,6,6,cursorColors[id]);
-     pointer(px,py,tag,cursorColors[id],px-ox>920?-1:1)});
+     pointer(px,py,tag,cursorColors[id],px-ox>920?-1:1,true)});
    }));
   }
   g.restore();
