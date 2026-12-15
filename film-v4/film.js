@@ -833,14 +833,25 @@ function cacheTiles(){
   cache[i]=cn;
  }
 }
+const tileFlat=['#23262e','#e8e2d6','#a85a3e','#3e5a78','#2e5238','#c9b088','#5a3e6e','#1e343c','#8a7a5e','#d4c4dc','#a89478','#2e3e4e','#f0ead8','#4a2e42','#5e7a68','#1c1820'];
 function mosaic(f){
  let p=range(f,503,559);const t=keys(f,[[503,0],[509,.09],[515,.10],[519,.37],[529,.38],[534,.63],[543,.64],[549,.82],[553,.83],[558,1]]);
  let scale=Math.exp(-3.12*t)*1.03+.025;
  rect(0,0,W,H,'#101014');g.save();g.translate(640,360);g.scale(scale,scale);const pan=smooth(range(p,.04,.47));g.translate(-592-605*pan,-318-332*pan);
  const hx=Math.ceil(640/(scale*1206))+1,hy=Math.ceil(360/(scale*659))+1;
+ // Reference transition: tiles pull back, flatten to solid colour blocks,
+ // then cut to the clean paper dot grid. Dots never sit on the photos.
+ const flat=smooth(range(f,549,555));
  for(let j=-hy;j<=hy;j++){for(let i=-hx;i<=hx;i++){let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;
- g.drawImage(cache[id],i*1210,j*664,1184,636)}}g.restore();
- if(f>=554){const p=smooth(range(f,554,561));withAlpha(p,()=>gateScene(562));}
+ g.drawImage(cache[id],i*1210,j*664,1184,636);
+ if(flat>0)withAlpha(flat,()=>rect(i*1210,j*664,1184,636,tileFlat[id]))}}g.restore();
+ if(f>=554){
+  // Fade the flattened wall out to paper first; the dot grid fades in
+  // only once the paper is (nearly) opaque, matching the reference.
+  withAlpha(smooth(range(f,554,559)),()=>sheet());
+  const dots=smooth(range(f,558,561));
+  if(dots>0)withAlpha(dots,()=>gateScene(562));
+ }
 }
 const gatePaths=[
  [[275,504],[1005,504]],[[307,501],[307,390],[290,389],[290,377],[412,359],[434,345]],
