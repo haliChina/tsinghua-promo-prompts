@@ -102,7 +102,28 @@ const flashCards=[
  ['letter','#eae5d8','#272121','#ad7e80',53,'成果报道','来自','的研究者，','如何让芯片看见世界？'],
  ['news','#f0ede5','#201f28','#a17bac',54,'航天档案','由','负责研制的','科学卫星随长征二号丁升空。']
 ];
-function flashCard(i){
+// THE ranking trend on the rank card: real yearly ranks 2017-2026
+// (35,30,22,23,20,16,16,12,12,12), axis inverted so a better (smaller)
+// rank climbs. Replaces the flat decorative squiggle, which mimicked a
+// stock chart without the rise that gave the original its meaning.
+function rankTrend(f){
+ const ranks=[35,30,22,23,20,16,16,12,12,12];
+ const x0=360,x1=1060,yTop=548,yBot=664;
+ const px=j=>x0+(x1-x0)*j/(ranks.length-1);
+ const py=r=>yBot-(yBot-yTop)*(35-r)/(35-12);
+ const pts=ranks.map((r,j)=>[px(j),py(r)]);
+ lines([[x0-24,yBot],[x1+24,yBot]],'#554b543d',1);
+ lines([[x0-24,yTop],[x1+24,yTop]],'#554b5422',1);
+ txt('35',x0-34,yBot+4,13,'#7e7074',500,mono,'right');
+ txt('12',x0-34,yTop+4,13,'#7e7074',500,mono,'right');
+ txt('2017',x0,692,13,'#7e7074',500,mono,'center');
+ txt('2026',x1,692,13,'#7e7074',500,mono,'center');
+ const p=ease(range(f,90,93.5));
+ drawPath(pts,p,purple,3);
+ pts.forEach(([x,y],j)=>{if(p>=j/(ranks.length-1))circle(x,y,j===ranks.length-1?5:3.5,purple)});
+ if(p>.85)txt('第 12',x1+16,yTop+6,22,purple,700,serif);
+}
+function flashCard(i,f=93){
  const [kind,bg,fg,accent,baseSize,label,before,after,below]=flashCards[i];
  const fs=Math.round(baseSize*([3,7,10].includes(i)?1.16:1.36));
  const dark=[1,3,4,6,9].includes(i),muted=dark?'#ffffff32':'#554b543d',x=408,y=351;
@@ -123,7 +144,7 @@ function flashCard(i){
  }else{
    if(kind==='letter')frameBox(199,68,907,562,muted,2);
    rect(300,193,800,2,muted);txt(label,x,234,18,dark?'#bfb2bd':'#7e7074',600);
-   for(let j=0;j<4;j++)rect(313,503+j*14,193+(j*73)%320,3,muted);
+   if(kind!=='rank')for(let j=0;j<4;j++)rect(313,503+j*14,193+(j*73)%320,3,muted);
  }
  const word='清华大学',ww=widthOf(word,fs,800,face);
  const singular=['search','code','letter'].includes(kind)||i===13;
@@ -137,16 +158,21 @@ function flashCard(i){
    if(kind==='code')txt(below,x,414,24,'#a8bc99',500,mono);
    if(i===7)type('DEPARTMENT OF PRECISION INSTRUMENT',x,418,17,'#736963');
  }
- // A single signal trace runs along the bottom of every clipping.
- let trace=[];for(let j=0;j<106;j++){const u=j/105;let y=664-23*u-9*Math.sin(u*4)-22*(u>.48)-10*(u>.67)+3*Math.sin(j*1.77);trace.push([j*12.3,y])}
- drawPath(trace,1,'#5e957c',2);vignette(.24);
+ // A single signal trace runs along the bottom of every clipping,
+ // except the rank card, where it becomes the real THE ranking trend.
+ if(i===2)rankTrend(f);
+ else{
+  let trace=[];for(let j=0;j<106;j++){const u=j/105;let y=664-23*u-9*Math.sin(u*4)-22*(u>.48)-10*(u>.67)+3*Math.sin(j*1.77);trace.push([j*12.3,y])}
+  drawPath(trace,1,'#5e957c',2);
+ }
+ vignette(.24);
 }
 function flash(f){
  const i=FLASH_STARTS.findIndex((v,j)=>j<16&&f>=v&&f<FLASH_STARTS[j+1]);
- if(f<138){flashCard(i);return}
+ if(f<138){flashCard(i,f);return}
  const lift=keys(f,[[138,0],[139,3],[140,48],[141,154],[142,345],[143,720]]);
  rect(0,0,W,H,'#201c26');
- g.save();g.translate(0,lift);flashCard(i);g.restore();
+ g.save();g.translate(0,lift);flashCard(i,f);g.restore();
  // No signal beam: the green wipe line was a decorative motif with no
  // meaning for this film (it speared the card text at 140), so the last
  // card simply lifts out on the existing timing.
