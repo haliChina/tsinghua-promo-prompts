@@ -837,21 +837,45 @@ const tileFlat=['#23262e','#e8e2d6','#a85a3e','#3e5a78','#2e5238','#c9b088','#5a
 function mosaic(f){
  let p=range(f,503,559);const t=keys(f,[[503,0],[509,.09],[515,.10],[519,.37],[529,.38],[534,.63],[543,.64],[549,.82],[553,.83],[558,1]]);
  let scale=Math.exp(-3.12*t)*1.03+.025;
- rect(0,0,W,H,'#101014');g.save();g.translate(640,360);g.scale(scale,scale);const pan=smooth(range(p,.04,.47));g.translate(-592-605*pan,-318-332*pan);
- const hx=Math.ceil(640/(scale*1206))+1,hy=Math.ceil(360/(scale*659))+1;
- // Reference transition: tiles pull back, flatten to solid colour blocks,
- // then cut to the clean paper dot grid. Dots never sit on the photos.
- const flat=smooth(range(f,549,555));
- for(let j=-hy;j<=hy;j++){for(let i=-hx;i<=hx;i++){let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;
- g.drawImage(cache[id],i*1210,j*664,1184,636);
- if(flat>0)withAlpha(flat,()=>rect(i*1210,j*664,1184,636,tileFlat[id]))}}g.restore();
- if(f>=554){
-  // Fade the flattened wall out to paper first; the dot grid fades in
-  // only once the paper is (nearly) opaque, matching the reference.
-  withAlpha(smooth(range(f,554,559)),()=>sheet());
-  const dots=smooth(range(f,558,561));
-  if(dots>0)withAlpha(dots,()=>gateScene(562));
+ // Reference transition, measured frame by frame on the original: the wall
+ // pulls back in beat steps, then in the last ~7 frames each tile shrinks
+ // in place and deforms into a circle (corner radius grows to half the
+ // side, width and height converge), keeping the tile's sampled colour.
+ // The circles then settle onto the next shot's dot grid and turn ink,
+ // while the background lifts from black to paper. No fade-out of the
+ // wall and no dot grid overlaid on the photos.
+ const morph=smooth(range(f,554,559));
+ if(morph<=0){
+  rect(0,0,W,H,'#101014');g.save();g.translate(640,360);g.scale(scale,scale);const pan=smooth(range(p,.04,.47));g.translate(-592-605*pan,-318-332*pan);
+  const hx=Math.ceil(640/(scale*1206))+1,hy=Math.ceil(360/(scale*659))+1;
+  for(let j=-hy;j<=hy;j++){for(let i=-hx;i<=hx;i++){let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;
+  g.drawImage(cache[id],i*1210,j*664,1184,636)}}g.restore();
+  return;
  }
+ // Freeze the pullback at its 553 pose; tiles deform around their centres.
+ const s0=Math.exp(-3.12*.83)*1.03+.025;
+ const bg=smooth(range(f,555,560));
+ rect(0,0,W,H,'rgb('+Math.round(mix(16,238,bg))+','+Math.round(mix(16,234,bg))+','+Math.round(mix(20,226,bg))+')');
+ const settle=smooth(range(f,558,561)),inkP=smooth(range(f,558,561));
+ const d=mix(20,7,smooth(range(f,558,561)));
+ const tileId=(i,j)=>{let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;return id};
+ // Every tile deforms into a coloured circle in place, shrinks to an ink
+ // dot and dissolves as the gate grid (13 x 7, spacing 73) fades in.
+ const dissolve=smooth(range(f,557,559));
+ for(let j=-6;j<=6;j++){for(let i=-6;i<=6;i++){
+  const id=tileId(i,j),cx=640+s0*(i*1210-605),cy=360+s0*(j*664-332);
+  const w=mix(1184*s0,d,morph),h=mix(636*s0,d,morph),r=mix(0,d/2,morph);
+  g.save();g.globalAlpha*=1-dissolve;g.beginPath();g.roundRect(cx-w/2,cy-h/2,w,h,r);g.clip();
+  g.drawImage(cache[id],cx-w/2,cy-h/2,w,h);
+  withAlpha(morph,()=>rect(cx-w/2,cy-h/2,w,h,tileFlat[id]));
+  if(inkP>0)withAlpha(inkP,()=>rect(cx-w/2,cy-h/2,w,h,'#39323a'));
+  g.restore();
+ }}
+ // The gate dot grid fades in at its final positions as the coloured
+ // circles shrink to ink and dissolve: one grid hands over to the next.
+ if(settle>0)withAlpha(settle,()=>{
+  for(let b=0;b<7;b++)for(let a=0;a<13;a++)circle(200+73*a,126+73*b,3.5,'#39323a');
+ });
 }
 const gatePaths=[
  [[275,504],[1005,504]],[[307,501],[307,390],[290,389],[290,377],[412,359],[434,345]],
