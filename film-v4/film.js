@@ -102,26 +102,41 @@ const flashCards=[
  ['letter','#eae5d8','#272121','#ad7e80',53,'成果报道','来自','的研究者，','如何让芯片看见世界？'],
  ['news','#f0ede5','#201f28','#a17bac',54,'航天档案','由','负责研制的','科学卫星随长征二号丁升空。']
 ];
-// THE ranking trend on the rank card: real yearly ranks 2017-2026
-// (35,30,22,23,20,16,16,12,12,12), axis inverted so a better (smaller)
-// rank climbs. Replaces the flat decorative squiggle, which mimicked a
-// stock chart without the rise that gave the original its meaning.
-function rankTrend(f){
+// Bottom signal trace, same slot on every flash card (full width,
+// y 609-664, green, 2px). The shape follows each card's content instead
+// of one flat squiggle pasted everywhere: the rank card carries the real
+// THE ranking trend 2017-2026 (35,30,22,23,20,16,16,12,12,12; smaller
+// rank climbs), drawn on within its 90-93 frames and held complete.
+function flashTrace(i,f){
  const ranks=[35,30,22,23,20,16,16,12,12,12];
- const x0=360,x1=1060,yTop=548,yBot=664;
- const px=j=>x0+(x1-x0)*j/(ranks.length-1);
- const py=r=>yBot-(yBot-yTop)*(35-r)/(35-12);
- const pts=ranks.map((r,j)=>[px(j),py(r)]);
- lines([[x0-24,yBot],[x1+24,yBot]],'#554b543d',1);
- lines([[x0-24,yTop],[x1+24,yTop]],'#554b5422',1);
- txt('35',x0-34,yBot+4,13,'#7e7074',500,mono,'right');
- txt('12',x0-34,yTop+4,13,'#7e7074',500,mono,'right');
- txt('2017',x0,692,13,'#7e7074',500,mono,'center');
- txt('2026',x1,692,13,'#7e7074',500,mono,'center');
- const p=ease(range(f,90,93.5));
- drawPath(pts,p,purple,3);
- pts.forEach(([x,y],j)=>{if(p>=j/(ranks.length-1))circle(x,y,j===ranks.length-1?5:3.5,purple)});
- if(p>.85)txt('第 12',x1+16,yTop+6,22,purple,700,serif);
+ const yAt=u=>{
+  switch(i){
+   case 0:return 660-12*Math.min(3,Math.floor(u*4)); // quantum Hall plateaus
+   case 1:return 664-55*u*u; // satellite ascent
+   case 2:{const t=u*9,j=Math.min(8,Math.floor(t)),r=mix(ranks[j],ranks[j+1],t-j);
+     return 664-55*(35-r)/23} // THE rank 35 -> 12
+   case 3:return Math.floor(u*12)%2?640:656; // index query pulse
+   case 4:return 640+14*Math.sin(u*Math.PI*6); // spliceosome strand
+   case 5:return 648; // bamboo-slip binding cord
+   case 6:return 664-30*smooth(range(u,.2,.35))+1.5*Math.sin(u*40); // steady reactor output
+   case 7:return 650; // author-line rule
+   case 8:return 640+16*Math.sin(u*Math.PI*10)*(1-u*.6); // Mars radio signal
+   case 9:return 656-44*Math.exp(-Math.pow((u-.62)/.07,2)); // extreme-light spike
+   case 11:return 648; // history timeline
+   case 12:return 664-52*smooth(range(u,0,.55)); // discipline rank, already No.1 plateau
+   case 13:return 652-18*Math.sin(Math.PI*u); // green canopy arc
+   case 14:return Math.floor(u*16)%3===0?634:652; // chip sensor pulses
+   case 15:return 664-52*(1-Math.exp(-3*u))/(1-Math.exp(-3)); // launch into orbit
+   default:return null; // museum badge: no signal, no trace
+  }
+ };
+ if(yAt(0)===null)return;
+ let trace=[];for(let j=0;j<106;j++){const u=j/105;trace.push([j*12.3,yAt(u)])}
+ drawPath(trace,i===2?smooth(range(f,90,93)):1,'#5e957c',2);
+ if(i===4){let pair=[];for(let j=0;j<106;j++){const u=j/105;
+   pair.push([j*12.3,640-14*Math.sin(u*Math.PI*6)])}drawPath(pair,1,'#5e957c',2)}
+ if(i===5)for(let j=1;j<13;j++)lines([[j*100,640],[j*100,656]],'#5e957c',2);
+ if(i===11)circle(1291*.66,648,4,'#5e957c');
 }
 function flashCard(i,f=93){
  const [kind,bg,fg,accent,baseSize,label,before,after,below]=flashCards[i];
@@ -144,7 +159,7 @@ function flashCard(i,f=93){
  }else{
    if(kind==='letter')frameBox(199,68,907,562,muted,2);
    rect(300,193,800,2,muted);txt(label,x,234,18,dark?'#bfb2bd':'#7e7074',600);
-   if(kind!=='rank')for(let j=0;j<4;j++)rect(313,503+j*14,193+(j*73)%320,3,muted);
+   for(let j=0;j<4;j++)rect(313,503+j*14,193+(j*73)%320,3,muted);
  }
  const word='清华大学',ww=widthOf(word,fs,800,face);
  const singular=['search','code','letter'].includes(kind)||i===13;
@@ -158,13 +173,7 @@ function flashCard(i,f=93){
    if(kind==='code')txt(below,x,414,24,'#a8bc99',500,mono);
    if(i===7)type('DEPARTMENT OF PRECISION INSTRUMENT',x,418,17,'#736963');
  }
- // A single signal trace runs along the bottom of every clipping,
- // except the rank card, where it becomes the real THE ranking trend.
- if(i===2)rankTrend(f);
- else{
-  let trace=[];for(let j=0;j<106;j++){const u=j/105;let y=664-23*u-9*Math.sin(u*4)-22*(u>.48)-10*(u>.67)+3*Math.sin(j*1.77);trace.push([j*12.3,y])}
-  drawPath(trace,1,'#5e957c',2);
- }
+ flashTrace(i,f);
  vignette(.24);
 }
 function flash(f){
