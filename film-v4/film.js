@@ -836,69 +836,83 @@ function cacheTiles(){
 }
 const tileFlat=['#23262e','#e8e2d6','#a85a3e','#3e5a78','#2e5238','#c9b088','#5a3e6e','#1e343c','#8a7a5e','#d4c4dc','#a89478','#2e3e4e','#f0ead8','#4a2e42','#5e7a68','#1c1820'];
 function mosaic(f){
- let p=range(f,503,559);
- // The last pull-back step and the morph share one C1 curve: keys() smooth
- // interpolation has zero derivative at every key, which stalled the wall
- // dead at 549 (scale velocity -10%/frame to -0.4% and back to -2.5%, a
- // visible hitch) before the morph re-accelerated it. A Hermite spline
- // through the same poses (543/.64, 549/.82, 560/.90) with a shared
- // non-zero slope at 549 keeps the pull-back decaying monotonically into
- // the morph; poses and total timing are unchanged.
- const hermite=(x0,x1,p0,p1,m0,m1)=>{const u=(f-x0)/(x1-x0),dx=x1-x0;
-  return (2*u*u*u-3*u*u+1)*p0+(u*u*u-2*u*u+u)*dx*m0+(-2*u*u*u+3*u*u)*p1+(u*u*u-u*u)*dx*m1};
- const t=f<=543?keys(f,[[503,0],[509,.09],[515,.10],[519,.37],[529,.38],[534,.63],[543,.64]])
-  :f<=549?hermite(543,549,.64,.82,0,.012):hermite(549,560,.82,.90,.012,0);
+ // Pull-back poses keep the reference edit's step timing, but the poses are
+ // joined by a monotone cubic (Fritsch-Carlson slopes) instead of keys():
+ // keys() smoothstep has zero derivative at every key, so the wall froze
+ // dead at each hold pose (534-543 near-still) and restarted with a velocity
+ // cliff. Non-zero shared slopes keep scale velocity C1 through every pose,
+ // including 549 where the morph takes over; poses and timing are unchanged.
+ const poses=[[503,0],[509,.09],[515,.10],[519,.37],[529,.38],[534,.63],[543,.64],[549,.82],[560,.90]];
+ const sec=poses.slice(1).map((q,i)=>(q[1]-poses[i][1])/(q[0]-poses[i][0]));
+ const slope=poses.map((q,i)=>{
+  if(i===0)return sec[0]; if(i===poses.length-1)return sec[sec.length-1];
+  const a=sec[i-1],b=sec[i]; return a*b<=0?0:2*a*b/(a+b);
+ });
+ let seg=poses.length-2;
+ for(let i=1;i<poses.length;i++)if(f<=poses[i][0]){seg=i-1;break}
+ const [x0,p0]=poses[seg],[x1,p1]=poses[seg+1],u=range(f,x0,x1),dx=x1-x0;
+ const t=(2*u*u*u-3*u*u+1)*p0+(u*u*u-2*u*u+u)*dx*slope[seg]
+  +(-2*u*u*u+3*u*u)*p1+(u*u*u-u*u)*dx*slope[seg+1];
  let scale=Math.exp(-3.12*t)*1.03+.025;
- // Reference transition: the wall pulls back in beat steps, then each tile
- // shrinks in place and deforms into a circle (corner radius grows to half
- // the side, width and height converge), keeping the tile's sampled colour
- // before grading to ink, while the background lifts from black to paper
- // and the next shot's dot grid crossfades in. The morph is spread over
- // 549-560 (12 frames, borrowing the old hold frames; shot boundaries and
- // total timing unchanged) with a linear/easeInOutCubic blend (pure cubic
- // peaks too fast mid-morph) and a slight centre-out
- // stagger, so it reads as one continuous settle instead of a 6-frame snap:
- // the wall keeps easing back gently through the morph rather than freezing
- // at its 553 pose, and colour, background and grid all move on the same
- // long curve instead of switching in the last three frames.
+ const tileId=(i,j)=>{let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;return id};
  if(f<549){
-  rect(0,0,W,H,'#101014');g.save();g.translate(640,360);g.scale(scale,scale);const pan=smooth(range(p,.04,.47));g.translate(-592-605*pan,-318-332*pan);
+  rect(0,0,W,H,'#101014');g.save();g.translate(640,360);g.scale(scale,scale);
+  const pan=smooth(range(f,503,529));g.translate(-592-605*pan,-318-332*pan);
   const hx=Math.ceil(640/(scale*1206))+1,hy=Math.ceil(360/(scale*659))+1;
-  for(let j=-hy;j<=hy;j++){for(let i=-hx;i<=hx;i++){let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;
-  g.drawImage(cache[id],i*1210,j*664,1184,636)}}g.restore();
+  for(let j=-hy;j<=hy;j++){for(let i=-hx;i<=hx;i++){
+  g.drawImage(cache[tileId(i,j)],i*1210,j*664,1184,636)}}g.restore();
   return;
  }
- const bgLin=range(f,549,561),bg=mix(bgLin,easeInOut(bgLin),.25);
+ // Morph endgame, reworked for visual continuity at the handover. The old
+ // version swapped two different grids in two frames: coloured circles on
+ // the tile pitch (~106px) faded out with easeInOut alpha (0.67 -> 0.17 in
+ // one frame, 557->558) while the gate dot grid (73px pitch, offset
+ // positions) faded in, then the gate shot restarted the dots at pulsed
+ // radii under a 0.98 camera zoom. Now each visible tile travels to the
+ // exact gate-grid position it hands over to, shrinks to the gate dot's
+ // own diameter and ink colour, and only then crossfades with the grid
+ // dot at the same position and size, so the swap has nothing to jump.
+ // Flat colour completes by mid-morph and rounding is spread over the
+ // second half, instead of the image vanishing and the rectangle snapping
+ // round in the last three frames.
+ const bgLin=range(f,549,560),bg=.45*bgLin+.55*(bgLin*bgLin*bgLin*(10-15*bgLin+6*bgLin*bgLin));
  rect(0,0,W,H,'rgb('+Math.round(mix(16,238,bg))+','+Math.round(mix(16,234,bg))+','+Math.round(mix(20,226,bg))+')');
- const tileId=(i,j)=>{let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;return id};
- // Tiles deform around their centres; centre tiles lead, edge tiles lag by
- // up to ~2.2 frames, each taking ~9 frames, so the ripple finishes
- // everywhere by 560. Flat colour crossfades in over the first half of a
- // tile's morph, ink grades in over the second half, and the finished
- // circles dissolve on the same long tail as the grid fades in.
- const d=11;
+ const d=7.5;
  for(let j=-6;j<=6;j++){for(let i=-6;i<=6;i++){
-  const id=tileId(i,j),cx=640+scale*(i*1210-605),cy=360+scale*(j*664-332);
-  const dist=Math.hypot((cx-640)/640,(cy-360)/360),delay=Math.min(2.2,dist*1.7);
-  const lin=range(f,549+delay,558+delay),m=mix(lin,easeInOut(lin),.7);
-  const w=mix(1184*scale,d,m),h=mix(636*scale,d,m),r=mix(0,d/2,m);
-  const fade=1-easeInOut(range(f,555+delay*.5,559.6));
+  const id=tileId(i,j),wallX=640+scale*(i*1210-605),wallY=360+scale*(j*664-332);
+  const dist=Math.hypot((wallX-640)/640,(wallY-360)/360),delay=Math.min(1.2,dist);
+  const lin=range(f,549+delay,559+delay);
+  const m=.3*lin+.7*(lin*lin*lin*(10-15*lin+6*lin*lin));
+  // Visible columns i=-5..5 and rows j=-3..3 land on gate grid columns
+  // 1..11 / rows 0..6; the outer gate columns fade in with the grid.
+  // Rows beyond the gate grid dissolve during the morph instead of
+  // vanishing at the branch switch.
+  const inGrid=Math.abs(i)<=5&&Math.abs(j)<=3;
+  const travel=lin*lin*lin*(10-15*lin+6*lin*lin);
+  const cx=inGrid?mix(wallX,273+73*(i+5),travel):wallX;
+  const cy=inGrid?mix(wallY,126+73*(j+3),travel):wallY;
+  const w=mix(1184*scale,d,m),h=mix(636*scale,d,m);
+  const r=Math.min(w,h)/2*easeInOut(range(m,.3,.9));
+  let fade=1-easeInOut(range(f,554+delay*.3,560.5));
+  if(!inGrid)fade*=1-easeInOut(range(f,550,557));
   if(fade<=0)continue;
   g.save();g.globalAlpha*=fade;g.beginPath();g.roundRect(cx-w/2,cy-h/2,w,h,r);g.clip();
   g.drawImage(cache[id],cx-w/2,cy-h/2,w,h);
-  const flat=easeInOut(range(m,.2,.75));
+  const flatX=range(lin,0,.8),flat=flatX*flatX*flatX*(10-15*flatX+6*flatX*flatX);
   if(flat>0)withAlpha(flat,()=>rect(cx-w/2,cy-h/2,w,h,tileFlat[id]));
-  const inkP=easeInOut(range(m,.6,1))*.92;
+  const inkP=range(lin,.4,1);
   if(inkP>0)withAlpha(inkP,()=>rect(cx-w/2,cy-h/2,w,h,'#39323a'));
   g.restore();
  }}
- // The gate dot grid (13 x 7, spacing 73) fades in at its final positions
- // across the same frames the coloured circles grade to ink and dissolve,
- // so the two grids crossfade instead of stacking at full strength.
- const settle=easeInOut(range(f,555.5,560.2));
+ // Gate grid fades in complementarily with the circles' fade (same curve,
+ // same positions and diameter for the shared dots), and the paper grain
+ // ramps in so the gate shot's sheet() texture does not pop at 561.
+ const settle=easeInOut(range(f,554,560.5));
  if(settle>0)withAlpha(settle,()=>{
-  for(let b=0;b<7;b++)for(let a=0;a<13;a++)circle(200+73*a,126+73*b,3.5,'#39323a');
+  for(let b=0;b<7;b++)for(let a=0;a<13;a++)circle(200+73*a,126+73*b,3.75,'#39323a');
  });
+ const grainIn=easeInOut(range(f,557,560));
+ if(grainIn>0)withAlpha(grainIn,()=>rect(0,0,W,H,texture));
 }
 const gatePaths=[
  [[275,504],[1005,504]],[[307,501],[307,390],[290,389],[290,377],[412,359],[434,345]],
@@ -912,13 +926,14 @@ const nodeX=492,nodeY=345;
 function gateScene(f){
  sheet();
  if(f<625){
-  const hit=burst(f,[562,576,583,591,598,606,613]),jump=keys(f,[[559,.98],[572,1],[596,1],[606,1.035],[611,1.09],[615,1.38],[618,2.4],[621,5.2],[624,17]]);
+  const hit=burst(f,[562,576,583,591,598,606,613]),jump=keys(f,[[561,1],[572,1],[596,1],[606,1.035],[611,1.09],[615,1.38],[618,2.4],[621,5.2],[624,17]]);
   const move=ease(range(f,606,623));
   camera(mix(640,nodeX,move),mix(360,nodeY,move),jump,()=>{
     const edges=[[2,1],[4,0],[5,1],[7,2],[8,3],[6,5],[3,5],[3,2]];
     for(let j=0;j<7;j++)for(let i=0;i<13;i++){
      const phase=(j*3+i*2)%7,beat=15,local=((f-561-phase)%beat+beat)%beat;
-     const r=2.6+.95*Math.sin((i+j)*.6)**2+4*Math.exp(-local/2.9);
+     const pulse=2.6+.95*Math.sin((i+j)*.6)**2+4*Math.exp(-local/2.9);
+     const r=mix(3.75,pulse,easeInOut(range(f,561,569)));
      circle(nodeX+(i-4)*73,nodeY+(j-3)*73,r,'#39323a');
     }
     edges.forEach(([i,j],n)=>{const s=594+n*2;if(f<s)return;const end=[nodeX+(i-4)*73,nodeY+(j-3)*73];drawPath([[nodeX,nodeY],end],ease(range(f,s,s+8)),'#9958a8',1.8);circle(...end,3.1,'#9958a8')});
