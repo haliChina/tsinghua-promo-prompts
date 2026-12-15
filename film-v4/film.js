@@ -836,7 +836,18 @@ function cacheTiles(){
 }
 const tileFlat=['#23262e','#e8e2d6','#a85a3e','#3e5a78','#2e5238','#c9b088','#5a3e6e','#1e343c','#8a7a5e','#d4c4dc','#a89478','#2e3e4e','#f0ead8','#4a2e42','#5e7a68','#1c1820'];
 function mosaic(f){
- let p=range(f,503,559);const t=keys(f,[[503,0],[509,.09],[515,.10],[519,.37],[529,.38],[534,.63],[543,.64],[549,.82],[560,.90]]);
+ let p=range(f,503,559);
+ // The last pull-back step and the morph share one C1 curve: keys() smooth
+ // interpolation has zero derivative at every key, which stalled the wall
+ // dead at 549 (scale velocity -10%/frame to -0.4% and back to -2.5%, a
+ // visible hitch) before the morph re-accelerated it. A Hermite spline
+ // through the same poses (543/.64, 549/.82, 560/.90) with a shared
+ // non-zero slope at 549 keeps the pull-back decaying monotonically into
+ // the morph; poses and total timing are unchanged.
+ const hermite=(x0,x1,p0,p1,m0,m1)=>{const u=(f-x0)/(x1-x0),dx=x1-x0;
+  return (2*u*u*u-3*u*u+1)*p0+(u*u*u-2*u*u+u)*dx*m0+(-2*u*u*u+3*u*u)*p1+(u*u*u-u*u)*dx*m1};
+ const t=f<=543?keys(f,[[503,0],[509,.09],[515,.10],[519,.37],[529,.38],[534,.63],[543,.64]])
+  :f<=549?hermite(543,549,.64,.82,0,.012):hermite(549,560,.82,.90,.012,0);
  let scale=Math.exp(-3.12*t)*1.03+.025;
  // Reference transition: the wall pulls back in beat steps, then each tile
  // shrinks in place and deforms into a circle (corner radius grows to half
@@ -857,7 +868,7 @@ function mosaic(f){
   g.drawImage(cache[id],i*1210,j*664,1184,636)}}g.restore();
   return;
  }
- const bgLin=range(f,549,561),bg=mix(bgLin,easeInOut(bgLin),.5);
+ const bgLin=range(f,549,561),bg=mix(bgLin,easeInOut(bgLin),.25);
  rect(0,0,W,H,'rgb('+Math.round(mix(16,238,bg))+','+Math.round(mix(16,234,bg))+','+Math.round(mix(20,226,bg))+')');
  const tileId=(i,j)=>{let id=((i*5+j*7)%16+16)%16;if(i===0&&j===0)id=0;else if(i===1&&j===0)id=1;else if(i===0&&j===1)id=2;else if(i===1&&j===1)id=3;return id};
  // Tiles deform around their centres; centre tiles lead, edge tiles lag by
@@ -869,7 +880,7 @@ function mosaic(f){
  for(let j=-6;j<=6;j++){for(let i=-6;i<=6;i++){
   const id=tileId(i,j),cx=640+scale*(i*1210-605),cy=360+scale*(j*664-332);
   const dist=Math.hypot((cx-640)/640,(cy-360)/360),delay=Math.min(2.2,dist*1.7);
-  const lin=range(f,549+delay,558+delay),m=mix(lin,easeInOut(lin),.55);
+  const lin=range(f,549+delay,558+delay),m=mix(lin,easeInOut(lin),.7);
   const w=mix(1184*scale,d,m),h=mix(636*scale,d,m),r=mix(0,d/2,m);
   const fade=1-easeInOut(range(f,555+delay*.5,559.6));
   if(fade<=0)continue;
