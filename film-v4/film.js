@@ -860,7 +860,28 @@ function mosaic(f){
   const pan=smooth(range(f,503,529));g.translate(-592-605*pan,-318-332*pan);
   const hx=Math.ceil(640/(scale*1206))+1,hy=Math.ceil(360/(scale*659))+1;
   for(let j=-hy;j<=hy;j++){for(let i=-hx;i<=hx;i++){
-  g.drawImage(cache[tileId(i,j)],i*1210,j*664,1184,636)}}g.restore();
+  g.drawImage(cache[tileId(i,j)],i*1210,j*664,1184,636)}}
+  // Reference mechanism: the agents keep working while the page shrinks
+  // into the mosaic. Cursors live in tile space, so pointer and label
+  // shrink with the page; they fade once tiles get too small to read.
+  if(f<540){
+   const jobs=[
+    [0,0,146,115,850,519,'编目',1,0],
+    [0,0,167,450,375,80,'校对',2,6],
+    [0,0,1038,357,166,95,'核查',4,12],
+    [1210,0,553,561,248,40,'核查',3,3],
+    [1210,0,90,225,520,92,'校对',4,9],
+   ];
+   withAlpha(1-range(f,528,540),()=>jobs.forEach(([ox,oy,x,y,w,h,tag,id,off])=>{
+    const c=((f-503+off)%18)/18,d=ease(Math.min(1,c/.45)),o=c<.7?1:1-(c-.7)/.3;
+    if(o<=0)return;
+    const px=ox+x+w*(.72+.28*d),py=oy+y+h;
+    withAlpha(o,()=>{frameBox(ox+x,oy+y,w*(.72+.28*d),h,cursorColors[id],1.6);
+     rect(px-3,py-3,6,6,cursorColors[id]);
+     pointer(px,py,tag,cursorColors[id],px-ox>920?-1:1)});
+   }));
+  }
+  g.restore();
   return;
  }
  // Morph endgame, reworked for visual continuity at the handover. The old
