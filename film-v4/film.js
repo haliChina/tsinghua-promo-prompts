@@ -1223,38 +1223,67 @@ function orbitalPlate(f,entry=1){
 function orbit(f){
  if(f<1011)orbitalPlate(f);
  if(f>=1003){const a=ease(range(f,1003,1011));withAlpha(a,()=>rect(0,0,W,H,spaceInk));
-  if(f>=1006){const enter=ease(range(f,1006,1019)),size=mix(193,121,enter),dx=mix(34,0,enter);
-   withAlpha(enter,()=>{g.save();g.translate(640+dx,360);txt('THU',0,size*.36,size,'#f8f2f1',700,displayFace,'center');g.restore()});
-  }
+  // The signature is the image-filled THU itself; no separate plain wordmark.
+  if(f>=1006)thuFillContent(f);
  }
 }
 
-// Image-filled THU sits before the closing photo group; the official
-// wordmark in closing() stays the final logo.
-function thuFill(f){
- rect(0,0,W,H,spaceInk);
- const grow=ease(range(f,1032,1050)),size=mix(121,302,grow),cy=mix(360,338,grow);
- const outline=ease(range(f,1032,1048)),fill=ease(range(f,1040,1056));
+// The THU signature is the image-filled word itself. It appears over the
+// orbit fade (1006), holds, then the camera pushes into the letters
+// (1041-1071, beat to beat): the hall photo inside the glyphs and the
+// full-frame photo share one registered rect, so zooming the letters by
+// 2.5x about (640,338) lands the photo exactly on motto()'s first frame.
+// The official wordmark in closing() stays the final logo.
+function thuFillContent(f){
+ const im=images.hall;
+ // Final full-frame rect: motto cover('hall',zoom 1.65,px .44,py .53).
+ const fsc=Math.max(W/im.width,H/im.height)*1.65;
+ const Rf={x:(W-im.width*fsc)*.44,y:(H-im.height*fsc)*.53,w:im.width*fsc,h:im.height*fsc};
+ const S=2.5,fx=640,fy=338;
+ const R0={x:fx+(Rf.x-fx)/S,y:fy+(Rf.y-fy)/S,w:Rf.w/S,h:Rf.h/S};
+ const grow=ease(range(f,1006,1028)),size=mix(170,302,grow),cy=mix(360,338,grow);
+ const outline=ease(range(f,1006,1020)),fill=ease(range(f,1010,1026));
+ const enter=ease(range(f,1006,1019));
+ const zoom=easeInOut(range(f,1041,1071)),s=1+(S-1)*zoom;
  const w=widthOf('THU',size,700,displayFace),x0=640-w/2,base=cy+size*.36;
- g.font='700 '+size+'px '+displayFace;g.textAlign='center';g.textBaseline='alphabetic';
- if(fill>0){
-  const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;
-  const tg=tmp.getContext('2d');tg.font=g.font;tg.textAlign='center';
+ // Full photo bleeding out of the glyphs, registered with the in-letter
+ // image under the same zoom transform.
+ const imgA=smooth(range(f,1054,1066));
+ if(imgA>0)withAlpha(imgA,()=>g.drawImage(im,fx+(R0.x-fx)*s,fy+(R0.y-fy)*s,R0.w*s,R0.h*s));
+ const letterA=enter*(1-smooth(range(f,1056,1069)));
+ if(letterA>0&&fill>0){
+  // Supersampled mask so the zoomed glyphs stay clean until they fade.
+  const tmp=document.createElement('canvas');tmp.width=W*2;tmp.height=H*2;
+  const tg=tmp.getContext('2d');tg.scale(2,2);
+  tg.font='700 '+size+'px '+displayFace;tg.textAlign='center';tg.textBaseline='alphabetic';
   tg.fillStyle='#fff';tg.fillText('THU',640,base);
   tg.globalCompositeOperation='source-in';
-  const im=images.hall,sc=Math.max(W/im.width,(size*1.15)/im.height);
-  tg.drawImage(im,(W-im.width*sc)/2,cy-size*.58+(size*1.15-im.height*sc)/2,im.width*sc,im.height*sc);
-  g.save();g.beginPath();g.rect(x0-8,0,(w+16)*fill,H);g.clip();
-  g.globalAlpha=.45+.55*fill;g.drawImage(tmp,0,0);g.globalAlpha=.35*fill;g.drawImage(tmp,0,0);g.restore();
+  tg.drawImage(im,R0.x,R0.y,R0.w,R0.h);
+  g.save();g.translate(fx,fy);g.scale(s,s);g.translate(-fx,-fy);
+  g.beginPath();g.rect(x0-8,0,(w+16)*fill,H);g.clip();
+  g.globalAlpha=letterA*(.55+.45*fill);g.drawImage(tmp,0,0,W,H);
+  g.globalAlpha=letterA*.45*fill;g.drawImage(tmp,0,0,W,H);g.restore();
  }
- g.save();g.beginPath();g.rect(x0-8,0,(w+16)*outline,H);g.clip();
- g.strokeStyle='#b57ec2';g.lineWidth=2.2;g.strokeText('THU',640,base);g.restore();
- const cap=ease(range(f,1052,1062));
+ const outA=enter*(1-smooth(range(f,1041,1055)));
+ if(outA>0){g.save();g.translate(fx,fy);g.scale(s,s);g.translate(-fx,-fy);
+  g.beginPath();g.rect(x0-8,0,(w+16)*outline,H);g.clip();
+  g.globalAlpha=outA;g.font='700 '+size+'px '+displayFace;g.textAlign='center';g.textBaseline='alphabetic';
+  g.strokeStyle='#b57ec2';g.lineWidth=2.2;g.strokeText('THU',640,base);g.restore();}
+ const cap=ease(range(f,1028,1038))*(1-range(f,1038,1046));
  if(cap>0)withAlpha(cap,()=>tracked('清华大学 · TSINGHUA UNIVERSITY',640,cy+size*.72,21,3,'#cbb8d4'));
+ // Motto overlay and word ramp in over the landed photo so frame 1071
+ // continues without a brightness or text jump.
+ const ov=smooth(range(f,1058,1071));
+ if(ov>0){withAlpha(ov,()=>rect(0,0,W,H,'#0d101889'));
+  withAlpha(smooth(range(f,1063,1071)),()=>txt('自强不息',640,404,100,'#fffaf5',700,serif,'center'));}
+}
+function thuFill(f){
+ rect(0,0,W,H,spaceInk);
+ thuFillContent(f);
 }
 function motto(f){
  let n=f-1071,i=Math.min(5,Math.floor(n/7.5)),t=n/45;
- let key=['reading','gate','nature','garden','hall','school'][i];cover(key,0,0,W,H,1.65+.18*t,.44,.53);
+ let key=['hall','reading','gate','nature','garden','school'][i];cover(key,0,0,W,H,1.65+.18*t,.44,.53);
  rect(0,0,W,H,i%2?'#1d10217c':'#0d101889');
  let word=n<22?'自强不息':'厚德载物';txt(word,640,404,100,'#fffaf5',700,serif,'center');
 }
