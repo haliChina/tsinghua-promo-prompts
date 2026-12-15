@@ -154,12 +154,9 @@ function flash(f){
 function identity(f){
  sheet();
  if(f<158){
-  const p=ease(range(f,143,158));
-  for(let j=0;j<19;j++){
-   const a=j*2.399, r=(220+Math.sin(j*8.85)*150)*(1+1.95*p);
-   const x=640+Math.cos(a)*r*1.4,y=360+Math.sin(a)*r*.7;
-   g.save();g.translate(x,y);g.rotate(a*.6);g.beginPath();g.moveTo(-95,-33);g.lineTo(83,-26);g.lineTo(112,51);g.lineTo(-102,45);g.closePath();g.fillStyle=j%2?'#e8e4dd':'#f5f2e8';g.fill();g.restore();
-  }
+  // No paper shards: the white geometric fragments scattering around THU
+  // were decorative debris with no referent in the original identity
+  // shot (clean paper, mark focuses in), so only the flash beam remains.
   withAlpha(1-range(f,143,155),()=>{const beam=grad(261,0,1019,0,[[0,'#fff0'],[.35,'#fffb'],[.5,'#fff'],[.65,'#fffb'],[1,'#fff0']]);rect(0,0,W,H,beam)});
  }
  const focus=ease(range(f,148,157));
@@ -958,16 +955,17 @@ function gateScene(f){
   const hit=burst(f,[562,576,583,591,598,606,613]),jump=keys(f,[[561,1],[572,1],[596,1],[606,1.035],[611,1.09],[615,1.38],[618,2.4],[621,5.2],[624,17]]);
   const move=ease(range(f,606,623));
   camera(mix(640,nodeX,move),mix(360,nodeY,move),jump,()=>{
-    const edges=[[2,1],[4,0],[5,1],[7,2],[8,3],[6,5],[3,5],[3,2]];
+    // Interpretability alignment: uniform static dots (the original grid
+    // does not pulse or vary in size), one node lights up and five lines
+    // radiate from it; the caption below carries the sentence.
+    const edges=[[2,1],[7,2],[8,3],[6,5],[4,6]];
     for(let j=0;j<7;j++)for(let i=0;i<13;i++){
-     const phase=(j*3+i*2)%7,beat=15,local=((f-561-phase)%beat+beat)%beat;
-     const pulse=2.6+.95*Math.sin((i+j)*.6)**2+4*Math.exp(-local/2.9);
-     const r=mix(3.75,pulse,easeInOut(range(f,561,569)));
-     circle(nodeX+(i-4)*73,nodeY+(j-3)*73,r,'#39323a');
+     circle(nodeX+(i-4)*73,nodeY+(j-3)*73,3.75,'#39323a');
     }
     edges.forEach(([i,j],n)=>{const s=594+n*2;if(f<s)return;const end=[nodeX+(i-4)*73,nodeY+(j-3)*73];drawPath([[nodeX,nodeY],end],ease(range(f,s,s+8)),'#9958a8',1.8);circle(...end,3.1,'#9958a8')});
     if(f>=590){const s=ease(range(f,590,599)),r=4+13*s+hit*4;circle(nodeX,nodeY,r,'#9654a3');ring(nodeX,nodeY,r+8+12*hit,'#b496b76b',1)}
   });
+  if(f>=596&&f<621)withAlpha(range(f,596,604)*(1-range(f,615,621)),()=>txt('可解释性：看清一所大学在想什么',640,652,27,ink,500,serif,'center'));
   if(f>=621){const end=range(f,621,625);circle(640,360,85+620*end*end,'#9654a3')}
   return;
  }
