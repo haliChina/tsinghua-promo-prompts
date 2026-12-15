@@ -1229,18 +1229,41 @@ function orbit(f){
  }
 }
 
+// Image-filled THU sits before the closing photo group; the official
+// wordmark in closing() stays the final logo.
+function thuFill(f){
+ rect(0,0,W,H,spaceInk);
+ const grow=ease(range(f,1032,1050)),size=mix(121,302,grow),cy=mix(360,338,grow);
+ const outline=ease(range(f,1032,1048)),fill=ease(range(f,1040,1056));
+ const w=widthOf('THU',size,700,displayFace),x0=640-w/2,base=cy+size*.36;
+ g.font='700 '+size+'px '+displayFace;g.textAlign='center';g.textBaseline='alphabetic';
+ if(fill>0){
+  const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;
+  const tg=tmp.getContext('2d');tg.font=g.font;tg.textAlign='center';
+  tg.fillStyle='#fff';tg.fillText('THU',640,base);
+  tg.globalCompositeOperation='source-in';
+  const im=images.hall,sc=Math.max(W/im.width,(size*1.15)/im.height);
+  tg.drawImage(im,(W-im.width*sc)/2,cy-size*.58+(size*1.15-im.height*sc)/2,im.width*sc,im.height*sc);
+  g.save();g.beginPath();g.rect(x0-8,0,(w+16)*fill,H);g.clip();
+  g.globalAlpha=.45+.55*fill;g.drawImage(tmp,0,0);g.globalAlpha=.35*fill;g.drawImage(tmp,0,0);g.restore();
+ }
+ g.save();g.beginPath();g.rect(x0-8,0,(w+16)*outline,H);g.clip();
+ g.strokeStyle='#b57ec2';g.lineWidth=2.2;g.strokeText('THU',640,base);g.restore();
+ const cap=ease(range(f,1052,1062));
+ if(cap>0)withAlpha(cap,()=>tracked('清华大学 · TSINGHUA UNIVERSITY',640,cy+size*.72,21,3,'#cbb8d4'));
+}
 function motto(f){
- let n=f-1032,i=Math.min(5,Math.floor(n/12)),t=n/71;
+ let n=f-1071,i=Math.min(5,Math.floor(n/7.5)),t=n/45;
  let key=['reading','gate','nature','garden','hall','school'][i];cover(key,0,0,W,H,1.65+.18*t,.44,.53);
  rect(0,0,W,H,i%2?'#1d10217c':'#0d101889');
- let word=n<34?'自强不息':'厚德载物';txt(word,640,404,100,'#fffaf5',700,serif,'center');
+ let word=n<22?'自强不息':'厚德载物';txt(word,640,404,100,'#fffaf5',700,serif,'center');
 }
 function closing(f){
- const p=range(f,1103,1165);cover('avenue',0,0,W,H,1.03+p*.045,.49,.54);
+ const p=range(f,1116,1165);cover('avenue',0,0,W,H,1.03+p*.045,.49,.54);
  rect(0,0,W,H,grad(0,0,0,H,[[0,'#10101a67'],[.5,'#17101ca8'],[1,'#13101b86']]));
  withAlpha(.85+.15*range(p,0,.2),()=>wordmark(640,352,420+6*ease(p)));
 }
-const scenes=[opener,flash,identity,landmarks,brand,terminal,campus,editor,editor,mosaic,gateScene,history,board,flight,orbit,motto,closing];
+const scenes=[opener,flash,identity,landmarks,brand,terminal,campus,editor,editor,mosaic,gateScene,history,board,flight,orbit,thuFill,motto,closing];
 function drawFrame(frame){
  const f=Math.max(0,Math.min(1164,Math.floor(frame)));
  g.save();g.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);g.lineJoin='round';g.lineCap='round';

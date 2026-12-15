@@ -75,6 +75,12 @@ Fork 自 [HaoYuanxinn/tsinghua-promo-prompts](https://github.com/HaoYuanxinn/tsi
    帧间差异由 11.5 降到 0.02。后拉姿态改单调三次曲线连接，消除
    每个停留姿态导数归零的冻结与重启。
 
+10. **THU 主图填充镜**（1032–1070 帧，结尾图片组之前）：THU 紫色轮廓
+   描边勾勒，大礼堂航拍主图跨三字连续填充揭示（完成落 1056 拍），
+   下方小字淡入；校训图片组压至 1071–1115、校园落版 1116–1164，
+   官方清华大学完整 logo（校徽加校名，`assets/logo.png`）仍为最后一镜，
+   总帧数 1165 与音乐不变。
+
 ## 数据来源
 
 校园 3D 几何数据 © OpenStreetMap contributors，依 Open Database
