@@ -1,7 +1,16 @@
 /* Frame-driven film master. Coordinates are authored at 1280 × 720 and rendered at 1080p. */
 const canvas=document.querySelector('canvas'), g=canvas.getContext('2d',{alpha:false});
 const W=1280,H=720, paper='#eeeae2', ink='#252128', purple='#792c86', lavender='#d9afe8';
-const sans='"Noto Sans CJK SC","Microsoft YaHei",sans-serif', serif='"Noto Serif CJK SC","Songti SC",serif', mono='"DejaVu Sans Mono",monospace';
+const sans='"Noto Sans CJK SC","Microsoft YaHei",sans-serif', serif='"Noto Serif CJK SC","Songti SC",serif', mono='"DejaVu Sans Mono","Noto Sans CJK SC",monospace';
+// Source-flavoured faces for the flash cards: each card imitates a different
+// source (news serif, wire sans, ranking Latin serif, code mono, visitor
+// badge sans...), so the typeface changes with the source while the anchor
+// word keeps its position and size. CJK regional variants (SC/TC/JP/HK)
+// give visibly different glyph forms without leaving the local font set.
+const serifTC='"Noto Serif CJK TC","Noto Serif CJK SC",serif', serifJP='"Noto Serif CJK JP","Noto Serif CJK SC",serif';
+const sansTC='"Noto Sans CJK TC","Noto Sans CJK SC",sans-serif', sansJP='"Noto Sans CJK JP","Noto Sans CJK SC",sans-serif', sansHK='"Noto Sans CJK HK","Noto Sans CJK SC",sans-serif';
+const latinSerif='"Liberation Serif","Noto Serif CJK SC",serif', latinSans='"Liberation Sans","Noto Sans CJK SC",sans-serif';
+const flashFaces=[serif,sansJP,serifTC,sansHK,serifJP,sansTC,sans,serifTC,serifJP,sans,sansTC,serifTC,sansJP,serif,serif,sansHK];
 // Identity display face for THU / TSINGHUA: a serif with real letterform character,
 // replacing the generic sans. Official wordmark artwork still takes priority where used.
 const displayFace='"Noto Serif CJK SC","DejaVu Serif","Songti SC",serif';
@@ -118,30 +127,32 @@ function flashCard(i,f=93){
  const [kind,bg,fg,accent,baseSize,label,before,after,below]=flashCards[i];
  const fs=Math.round(baseSize*([3,7,10].includes(i)?1.16:1.36));
  const dark=[1,3,4,6,9].includes(i),muted=dark?'#ffffff32':'#554b543d',x=408,y=351;
- const face=['news','rank','letter','frame'].includes(kind)?serif:sans;
+ const face=flashFaces[i];
  rect(0,0,W,H,bg);rect(0,0,W,H,texture);
  for(let j=0;j<18;j++)rect(50,208+j*13,111+(j*37+i*23)%151,2,muted);
  if(kind==='wire'||kind==='code'){
    for(let j=0;j<90;j++)rect(0,j*9,W,1,'#ffffff06');
    type(kind==='code'?'01   QUERY  /  INSTITUTION':'SCIENCE   /   TSINGHUA WIRE',x,247,15,accent);
  }else if(kind==='badge'){
-   rect(620,-40,40,205,'#86547e');rounded(355,153,590,386,26,'#faf9f5');rect(356,170,588,47,'#917397');rounded(606,166,68,11,5,'#f8f2eb');txt(label,x,279,25,'#7d6c79',500);
+   rect(620,-40,40,205,'#86547e');rounded(355,153,590,386,26,'#faf9f5');rect(356,170,588,47,'#917397');rounded(606,166,68,11,5,'#f8f2eb');txt(label,x,279,25,'#7d6c79',500,face);
  }else if(kind==='search'){
    rounded(260,276,790,108,54,'#ffffff');ring(329,324,13,'#9e9da1',4);lines([[339,335],[351,347]],'#9e9da1',4);type('CATALOGUE   /   清华简',x,425,17,'#75727b');
  }else if(kind==='red'){
-   rect(x,205,697,49,'#ac363f');txt(label,x+12,241,25,'#fff7ee',700);
+   rect(x,205,697,49,'#ac363f');txt(label,x+12,241,25,'#fff7ee',700,face);
  }else if(kind==='social'){
    circle(x+10,226,11,dark?'#6d9bb2':'#947bb3');rect(x+34,218,94,5,muted);rect(x+34,229,148,3,muted);
  }else{
    if(kind==='letter')frameBox(199,68,907,562,muted,2);
-   rect(300,193,800,2,muted);txt(label,x,234,18,dark?'#bfb2bd':'#7e7074',600);
+   rect(300,193,800,2,muted);txt(label,x,234,18,dark?'#bfb2bd':'#7e7074',600,kind==='rank'?latinSans:face);
    for(let j=0;j<4;j++)rect(313,503+j*14,193+(j*73)%320,3,muted);
  }
  const word='清华大学',ww=widthOf(word,fs,800,face);
  const singular=['search','code','letter'].includes(kind)||i===13;
  const showBefore=before;
  const tail=kind==='badge'?'':after;
- if(i!==13)rect(x-2,y-10,ww+5,i%3===0?13:9,accent+'bc');
+ // Highlight marker across the middle of the anchor word, like the
+ // reference film's salmon bar, not a thin underline at its feet.
+ if(i!==13)rect(x-3,y-fs*.60,ww+7,fs*.44,accent+'73');
  if(kind==='badge'){txt(word,x,y,fs,fg,800,face);txt(below,x,y+64,53,fg,750,face)}
  else{
    txt(showBefore,x-3,y,fs,fg,600,face,'right');txt(word,x,y,fs,fg,800,face);txt(tail,x+ww+4,y,fs,fg,600,face);
@@ -812,7 +823,7 @@ function researchPage(f,interactive=true){
  function add(box,at,d,id,tag,corner,draw){constructLayer(f,{box,at,d,id,tag,corner},draw,interactive,cursors)}
  add([20,57,1143,56],386,7,0,'编目',0,()=>{rect(20,57,1143,56,'#332a3a');txt('生命科学学院',41,95,25,'#f8edf7',700);type('RESEARCH      PUBLICATIONS      ARCHIVE',689,94,15,'#cdbfd0')});
  add([44,143,462,38],388,4,1,'校对',0,()=>type('STRUCTURAL BIOLOGY',47,171,17,'#cca6df'));
- add([42,183,520,92],390,6,4,'校对',2,()=>txt('人源剪接体',40,262,71,'#f6eef1',750,serif));
+ add([42,183,520,92],390,6,4,'校对',2,()=>txt('人源剪接体',40,262,71,'#f6eef1',750,serifJP));
  add([42,273,520,81],394,5,2,'校对',0,()=>txt('三维结构解析',43,342,61,'#d5a6df',700,serif));
  add([581,138,553,334],391,8,1,'编目',0,()=>{rect(581,138,553,334,'#fafafa');fit('bio',583,144,550,322)});
  add([47,370,504,43],398,5,3,'核查',1,()=>txt('施一公研究组  /  清华大学生命学院',47,401,21,'#dbcfdc'));
@@ -868,7 +879,7 @@ function reactorPage(f,interactive=true){
   type('NATIONAL ENGINEERING PROJECT',124,407,15,'white');
  });
  layer([119,408,375,80],464,6,2,'校对',2,()=>{
-  txt('石岛湾',121,476,65,'white',700,serif);
+  txt('石岛湾',121,476,65,'white',800,sansJP);
  });
  layer([123,479,648,59],469,5,6,'校对',0,()=>{
   txt('高温气冷堆核电站',125,526,35,'white',600);
@@ -1090,7 +1101,7 @@ function missionPanel(f){
  const tm=full?814:f;for(let j=-1;j<4;j++)type('◆ TSINGHUA UNIVERSITY   /   SPACE SCIENCE    ',j*499-(tm-814)*1.8,42,18,'#c697d5');
  lines([[0,63],[1120,63]],'#57445b',1);
  if(!full&&f>=816){
-  const a=ease(range(f,816,822));withAlpha(.3+.7*a,()=>{type('MISSION RECORD    /    2020',61,133,17,'#bdabc4');txt('清华科学卫星',56+(1-a)*33,270,90,'#f7f1f5',750,serif)});
+  const a=ease(range(f,816,822));withAlpha(.3+.7*a,()=>{type('MISSION RECORD    /    2020',61,133,17,'#bdabc4');txt('清华科学卫星',56+(1-a)*33,270,90,'#f7f1f5',750,serifTC)});
   lines([[61,319],[1057,319]],'#57445e',1);
   const parts=[['2020.08.06','发射日期',831],['酒泉','卫星发射中心',846],['长征二号丁','运载火箭',861]];
   parts.forEach(([a,b,k],i)=>{if(f<k)return;let p=ease(range(f,k,k+3)),x=61+i*340;
@@ -1114,7 +1125,7 @@ function history(f){
    g.shadowColor='#51444a31';g.shadowBlur=15;g.shadowOffsetY=6;rounded(-163,104,326,290,5,'#fcfaf6');g.shadowBlur=g.shadowOffsetY=0;frameBox(-162,105,324,288,'#d4c9cb',1);
    type(year,-142,140,16,purple);const ts=title.length>7?24:29,tw=widthOf(title,ts,700,serif);txt(title,-143,184,tw>284?Math.floor(ts*284/tw):ts,ink,700,serif);cardIllustration(img);txt(sub,-142,372,16,'#59505b');g.restore();g.restore();
    lines([[x,386],[x,480]],'#a180a6',1.5);circle(x,480,5+4*near,purple);if(near>.7)ring(x,480,14+bump*9,'#ae84b5a0',1.2);
-   txt(year,x,548,34,near>.65?ink:'#a79ca5',700,displayFace,'center');
+   txt(year,x,548,34,near>.65?ink:'#a79ca5',700,latinSerif,'center');
   });
   const bx=shift+8*398;lines([[bx,348],[bx,480]],'#9c7b9f',1.5);circle(bx,480,7,purple);
   if(bx<W+240){mapped(bx-163,166,326/1120,()=>missionPanel(-1))}
