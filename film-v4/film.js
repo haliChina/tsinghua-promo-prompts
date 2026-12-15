@@ -151,18 +151,101 @@ function flash(f){
  // meaning for this film (it speared the card text at 140), so the last
  // card simply lifts out on the existing timing.
 }
+// Paper shards bursting out of the flash around THU. The original shot had
+// the right idea executed flat: nineteen identical same-size polygons in two
+// flat fills, all expanding in sync, so they read as stickers. Done properly
+// they are torn paper in depth: near shards large and sharp, far shards small
+// and blurred, each tumbling with a fold, a lit face, a thickness edge and a
+// soft shadow, scattering out of frame as THU comes into focus.
+// Spec: [angle deg, start radius, depth 0..1, size, delay frames]
+const SHARDS=[
+ [178,270,.92,130,0],[196,320,.55,92,1],[158,335,.35,68,2],[214,285,.78,108,0],
+ [142,370,.62,84,1],[232,350,.30,60,3],[2,275,.88,124,0],[-18,330,.52,88,1],
+ [22,340,.38,72,2],[-38,375,.70,96,1],[42,360,.28,64,3],[-8,410,.18,54,2],
+ [-96,320,.45,76,2],[88,330,.58,82,1],[-122,380,.24,56,3],[124,385,.66,90,1]
+].map(([deg,r,z,size,delay],j)=>({
+ a:deg*Math.PI/180,r,z,size,delay,
+ travel:300+150*z+(j*37)%50,
+ spin:(j%2?-1:1)*(.55+(j*29)%50/55),
+ flip0:j*1.73,flipSpeed:2.3+(j*41)%40/22,
+ aspect:.40+(j*31)%20/100,
+ pts:[[-1,-.38],[-.25,-.58],[.72,-.50],[1,-.18],[.88,.38],[.10,.56],[-.78,.46]]
+  .map(([x,y],k)=>[x+Math.sin(j*7.1+k*2.3)*.07,y+Math.cos(j*5.3+k*1.9)*.06])
+}));
+function shardColor(dark,light,p){
+ const c=dark.map((v,i)=>Math.round(mix(v,light[i],p)));
+ return 'rgb('+c[0]+','+c[1]+','+c[2]+')';
+}
+function shardState(s,f){
+ const t=range(f,143+s.delay,170);
+ if(t<=0)return null;
+ // Burst out of the flash, then decelerate as the paper loses energy;
+ // still moving at the end so shards leave frame instead of parking.
+ const p=.35*(1-Math.pow(1-t,2))+.65*smooth(t);
+ const r=s.r+s.travel*p,flutter=Math.sin(Math.PI*t);
+ const sway=Math.sin(f*.55+s.flip0*3)*(3+7*s.z)*flutter;
+ const x=640+Math.cos(s.a)*r*1.28-Math.sin(s.a)*sway;
+ const y=360+Math.sin(s.a)*r*.74+Math.cos(s.a)*sway*.6+22*t*t;
+ const flip=s.flip0+s.flipSpeed*p;
+ const alpha=range(f,143,147)*(1-range(f,165,171))*(.68+.32*s.z);
+ return {x,y,p,flip,alpha,scale:s.size*(.75+.35*p),rot:s.a*.35+s.spin*p};
+}
+function shardPoints(s,st,dx=0,dy=0){
+ const c=Math.cos(st.flip),fx=(c<0?-1:1)*Math.max(.38,Math.abs(c));
+ const fy=.78+.22*Math.cos(st.flip*.71+1.3),shear=.18*Math.sin(st.flip);
+ const cr=Math.cos(st.rot),sr=Math.sin(st.rot);
+ return s.pts.map(([px,py])=>{
+  const lx=px*st.scale,ly=py*st.scale*s.aspect;
+  const x1=lx*fx+ly*shear,y1=ly*fy+lx*.10*Math.sin(st.flip*.7);
+  return [st.x+dx+x1*cr-y1*sr,st.y+dy+x1*sr+y1*cr];
+ });
+}
+function shardPath(pts){g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)g.lineTo(...pts[i]);g.closePath()}
+function drawShard(s,f){
+ const st=shardState(s,f);if(!st||st.alpha<=.01)return;
+ const depthBlur=(1-s.z)*2.8;
+ // Motion trail: two fading ghosts on the shard's own recent path.
+ for(const [lag,ga] of [[2.4,.05],[1.2,.10]]){
+  const gs=shardState(s,f-lag);if(!gs)continue;
+  g.save();g.globalAlpha=st.alpha*ga;g.filter='blur('+(depthBlur+2).toFixed(2)+'px)';
+  shardPath(shardPoints(s,gs));g.fillStyle='#f7f3ea';g.fill();g.restore();
+ }
+ const pts=shardPoints(s,st);
+ // Soft shadow thrown down-right, larger and softer for near shards.
+ g.save();g.globalAlpha=st.alpha*(.08+.15*s.z);g.filter='blur('+(5+9*s.z).toFixed(2)+'px)';
+ shardPath(shardPoints(s,st,10+18*s.z,14+22*s.z));g.fillStyle='#4a3c30';g.fill();g.restore();
+ g.save();g.globalAlpha=st.alpha;
+ if(depthBlur>.25)g.filter='blur('+depthBlur.toFixed(2)+'px)';
+ // Thickness edge: the silhouette offset behind the face, most visible
+ // when the tumble turns the shard edge-on.
+ const tx=(2+4*s.z)*Math.sin(st.flip),ty=2+3*s.z;
+ shardPath(shardPoints(s,st,tx,ty));g.fillStyle='#a99e8e';g.fill();
+ // Lit face: brightness follows the tumble; the back of the paper is
+ // warmer and greyer than the front.
+ const facing=.5+.5*Math.cos(st.flip);
+ shardPath(pts);
+ g.fillStyle=shardColor([214,206,193],[255,254,249],facing);g.fill();
+ // Fold: one side of the diagonal sits at a different angle to the light.
+ g.beginPath();g.moveTo(...pts[1]);g.lineTo(...pts[2]);g.lineTo(...pts[3]);g.lineTo(...pts[4]);g.closePath();
+ g.fillStyle=shardColor([196,187,172],[248,243,233],1-facing*.7);
+ g.globalAlpha=st.alpha*.38;g.fill();g.globalAlpha=st.alpha;
+ lines([pts[1],pts[4]],'rgba(120,108,92,.35)',1);
+ shardPath(pts);g.strokeStyle='rgba(120,108,92,.4)';g.lineWidth=1;g.stroke();
+ g.restore();
+}
 function identity(f){
  sheet();
+ // Far and mid shards pass behind THU; the nearest few cross in front at
+ // the frame edges, which is what sells the depth.
+ if(f<172)SHARDS.filter(s=>s.z<.78).sort((a,b)=>a.z-b.z).forEach(s=>drawShard(s,f));
  if(f<158){
-  // No paper shards: the white geometric fragments scattering around THU
-  // were decorative debris with no referent in the original identity
-  // shot (clean paper, mark focuses in), so only the flash beam remains.
   withAlpha(1-range(f,143,155),()=>{const beam=grad(261,0,1019,0,[[0,'#fff0'],[.35,'#fffb'],[.5,'#fff'],[.65,'#fffb'],[1,'#fff0']]);rect(0,0,W,H,beam)});
  }
  const focus=ease(range(f,148,157));
  if(f<175){
    const op=1-range(f,170,175);withAlpha(op*focus,()=>{g.save();const blur=(1-focus)*10;if(blur>0.3)g.filter='blur('+blur.toFixed(2)+'px)';txt('THU',640,423,151,ink,700,displayFace,'center');g.restore()});
  }
+ if(f<172)SHARDS.filter(s=>s.z>=.78).sort((a,b)=>a.z-b.z).forEach(s=>drawShard(s,f));
  // Clean reveal, no slash: the slash was the Anthropic A\ logo motif
  // transplanted from the original film; it is not a Tsinghua mark, so
  // THU simply expands into TSINGHUA with nothing riding the edge.
@@ -965,7 +1048,7 @@ function gateScene(f){
     edges.forEach(([i,j],n)=>{const s=594+n*2;if(f<s)return;const end=[nodeX+(i-4)*73,nodeY+(j-3)*73];drawPath([[nodeX,nodeY],end],ease(range(f,s,s+8)),'#9958a8',1.8);circle(...end,3.1,'#9958a8')});
     if(f>=590){const s=ease(range(f,590,599)),r=4+13*s+hit*4;circle(nodeX,nodeY,r,'#9654a3');ring(nodeX,nodeY,r+8+12*hit,'#b496b76b',1)}
   });
-  if(f>=596&&f<621)withAlpha(range(f,596,604)*(1-range(f,615,621)),()=>txt('可解释性：看清一所大学在想什么',640,652,27,ink,500,serif,'center'));
+  if(f>=596&&f<621)withAlpha(range(f,596,604)*(1-range(f,615,621)),()=>txt('自强不息，厚德载物',640,652,27,ink,500,serif,'center'));
   if(f>=621){const end=range(f,621,625);circle(640,360,85+620*end*end,'#9654a3')}
   return;
  }
